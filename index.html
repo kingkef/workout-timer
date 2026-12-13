@@ -375,7 +375,8 @@
       const unit = repUnit(ex);
       $("unit").textContent = unit === "reps" ? "Reps" : unit.replace("reps/", "Reps per ");
       $("count").hidden = !unit;
-      $("reps").value = $("weight").value = "";
+      $("reps").value = unit ? (ex.reps.match(/^\d+/)?.[0] ?? "") : "";
+      $("weight").value = "";
       const prior = records().find(w=>w !== session && w.sets.some(s=>s.name === ex.name));
       const matches = prior?.sets.filter(s=>s.name === ex.name);
       const prev = matches?.find(s=>s.number === state.setIndex+1) || matches?.at(-1);
