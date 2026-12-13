@@ -9,10 +9,14 @@ create table workout_private.history (
 );
 alter table workout_private.history enable row level security;
 revoke all on workout_private.history from public, anon, authenticated;
+grant usage on schema workout_private to authenticated;
+grant select, insert, update on workout_private.history to authenticated;
+create policy own_history on workout_private.history for all to authenticated
+ using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 
 -- Serialize writes per account. Reject stale snapshots instead of losing a concurrent edit.
 create function public.workout_sync(expected bigint default null, payload jsonb default null)
-returns jsonb language plpgsql security definer set search_path = '' as $$
+returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   row_data workout_private.history%rowtype;
