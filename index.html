@@ -117,6 +117,13 @@
       <button class="action" id="history" aria-pressed="false">History</button>
     </nav>
     <p class="note">Saved only in this browser. Anyone using it can view these profiles. Clearing site data removes history.</p>
+    <div id="backups" hidden>
+      <div class="tools">
+        <button class="action" id="export">Download backup</button>
+        <button class="action" id="restore">Restore backup</button>
+        <input hidden type="file" id="backup-file" accept=".json,application/json">
+      </div>
+    </div>
     <section id="logs" hidden></section>
   </section>
   <dialog id="edit" class="card">
@@ -418,6 +425,7 @@
       $("routines").setAttribute("aria-pressed",String(!open));
       selectScreen.classList.toggle("hidden",open);
       const list = $("logs");
+      $("backups").hidden = !open;
       list.hidden = !open;
       list.replaceChildren();
       if (!open) return;
@@ -459,6 +467,61 @@
       store("profile."+name,name);
       $("profile").add(new Option(name,name,true,true));
       $("profile").onchange();
+    };
+    // Only accept workout data, never profile or account settings.
+    function validWorkout(w) {
+      const number = n => Number.isFinite(n) && n >= 0;
+      const integer = n => number(n) && Number.isSafeInteger(n);
+      return w && typeof w.id === "string" && /^[a-f0-9-]{36}$/i.test(w.id) &&
+        typeof w.name === "string" && w.name.length <= 100 &&
+        integer(w.started) && w.started < 8640000000000000 && integer(w.duration) &&
+        integer(w.planned) && typeof w.complete === "boolean" &&
+        Array.isArray(w.sets) && w.sets.length > 0 && w.sets.length <= w.planned &&
+        w.sets.every(s => s && typeof s.name === "string" && s.name.length <= 100 &&
+          integer(s.number) && s.number > 0 && integer(s.seconds) &&
+          ["reps","reps/leg","reps/side",""].includes(s.unit) &&
+          (s.reps === null || integer(s.reps)) && (s.weight === null || number(s.weight)));
+    }
+    function backupData() {
+      return records().map(({profile,...data})=>data);
+    }
+    $("export").onclick = () => {
+      const data = backupData();
+      if (!data.length) return alert("No workouts to back up yet.");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify({version:1,workouts:data})],{type:"application/json"}));
+      link.download = "workouts-"+new Date().toISOString().slice(0,10)+".json";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    };
+    function addMissing(data,profile) {
+      let added = 0;
+      for (const item of data) {
+        if (workouts.has(item.id) || localStorage.getItem(prefix+"log."+item.id) !== null) continue;
+        const w = {...item,profile};
+        localStorage.setItem(prefix+"log."+w.id,JSON.stringify(w));
+        workouts.set(w.id,w);
+        added++;
+      }
+      return added;
+    }
+    $("restore").onclick = ()=>$("backup-file").click();
+    $("backup-file").onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      let backup;
+      try {
+        backup = JSON.parse(await file.text());
+        if (backup.version !== 1 || !Array.isArray(backup.workouts) || !backup.workouts.every(validWorkout)) throw Error();
+      } catch { return alert("Choose a valid workout backup from this app."); }
+      const profile = $("profile").value;
+      if (!confirm("Restore missing workouts to "+profile+"? Existing records will stay unchanged.")) return;
+      try {
+        const n = addMissing(backup.workouts,profile);
+        alert(n+" added, "+(backup.workouts.length-n)+" already on this device.");
+      } catch { warnStorage(); }
+      showHistory(true);
     };
     loadProfiles();
 
