@@ -112,11 +112,24 @@
       <select id="profile" aria-label="Local profile"></select>
       <button class="action" id="add-profile">＋ Profile</button>
     </div>
+    <details id="cloud" class="card" hidden>
+      <summary>Account &amp; sync</summary>
+      <p class="note">Sync manually on each device. Use a separate local profile for each account.</p>
+      <div id="signin">
+        <div class="pair"><label>Email<input id="email" type="email" autocomplete="email"></label><button class="action" id="send-code">Send code</button></div>
+        <div id="otp-step" hidden><div class="pair"><label>Code<input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button class="action" id="verify">Sign in</button></div></div>
+      </div>
+      <div id="connected" hidden>
+        <p id="account-name" style="overflow-wrap:anywhere"></p>
+        <div class="tools"><button class="action" id="sync">Sync now</button><button class="action" id="signout">Sign out</button></div>
+      </div>
+      <p class="note" role="status" id="cloud-status"></p>
+    </details>
     <nav class="tools tabs" aria-label="Training">
       <button class="action" id="routines" aria-pressed="true">Workouts</button>
       <button class="action" id="history" aria-pressed="false">History</button>
     </nav>
-    <p class="note">Saved only in this browser. Anyone using it can view these profiles. Clearing site data removes history.</p>
+    <p class="note">Workouts are saved in this browser by default. Anyone using it can view these profiles. Clearing site data removes history.</p>
     <div id="backups" hidden>
       <div class="tools">
         <button class="action" id="export">Download backup</button>
@@ -524,6 +537,108 @@
       showHistory(true);
     };
     loadProfiles();
+    // Configure with the dedicated project URL and browser publishable key only.
+    const cloudUrl = "", publishableKey = "";
+    let account = null;
+    $("cloud").hidden = !(cloudUrl && publishableKey);
+    async function request(path,body,token) {
+      const headers = {apikey:publishableKey, "Content-Type":"application/json"};
+      if (token) headers.Authorization = "Bearer "+token;
+      const res = await fetch(cloudUrl+path,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+      if (!res.ok) throw Error("Request failed");
+      return res.status===204 ? null : res.json();
+    }
+    function cloudUI() {
+      $("signin").hidden = !!account;
+      $("connected").hidden = !account;
+      $("account-name").textContent = account?.email || "";
+      $("cloud-status").textContent = "";
+      $("otp").value = "";
+      $("otp-step").hidden = true;
+    }
+    function cloudAction(id,action) {
+      $(id).onclick = async () => {
+        const status = $("cloud-status");
+        status.textContent = "Working…";
+        $("home").inert = selectScreen.inert = true;
+        try { status.textContent = await action(); }
+        catch (e) {
+          status.textContent = e instanceof SyncError ? e.message :
+            "Could not finish. Check your connection and sign-in, then retry. Local history is available.";
+        } finally { $("home").inert = selectScreen.inert = false; }
+      };
+    }
+    class SyncError extends Error {}
+    cloudAction("send-code",async()=>{
+      const email = $("email").value.trim();
+      if (!email || !$("email").validity.valid) return "Enter a valid email address.";
+      await request("/auth/v1/otp",{email,create_user:true});
+      $("otp-step").hidden = false;
+      return "Check your email for a sign-in code.";
+    });
+    cloudAction("verify",async()=>{
+      const result = await request("/auth/v1/verify",{email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});
+      if (!result.access_token || !result.user?.id) return "Request another code.";
+      account = {email:result.user.email,id:result.user.id,token:result.access_token};
+      cloudUI();
+      return "Signed in for this page. Select your local profile before syncing.";
+    });
+    cloudAction("signout",async()=>{
+      const token = account.token;
+      account = null;
+      $("email").value = "";
+      cloudUI();
+      await request("/auth/v1/logout?scope=local",{},token);
+      return "Signed out. Local copies remain on this device.";
+    });
+    function canonical(x) {
+      if (Array.isArray(x)) return x.map(canonical);
+      if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));
+      return x;
+    }
+    const serial = x=>JSON.stringify(canonical(x));
+    cloudAction("sync",async()=>{
+      const profile = $("profile").value;
+      const key = prefix+"link."+profile;
+      const owner = localStorage.getItem(key);
+      if (owner && owner !== account.id) return "This profile is linked to a different account.";
+      if (Object.keys(localStorage).some(k=>k.startsWith(prefix+"link.") && k!==key && localStorage.getItem(k)===account.id))
+        return "Choose the profile already linked to this account on this device.";
+      if (!confirm("Sync all workouts in "+profile+" with "+account.email+"? Downloads remain visible on this device after sign-out.")) return "Sync cancelled.";
+      const rpc = body=>request("/rest/v1/rpc/workout_sync",body,account.token);
+      const remote = await rpc({});
+      if (!Array.isArray(remote.entries) || !remote.entries.every(validWorkout)) throw new SyncError("Invalid cloud backup. Sync stopped.");
+      const local = backupData();
+      if (!local.every(validWorkout)) throw new SyncError("Invalid local workout. Sync stopped.");
+      const merged = new Map(remote.entries.map(w=>[w.id,w]));
+      for (const w of merged.values()) {
+        if (workouts.has(w.id) && workouts.get(w.id).profile!==profile) return "A workout belongs to another profile here. Sync stopped.";
+      }
+      for (const w of local) {
+        const other = merged.get(w.id);
+        if (other && serial(other)!==serial(w)) {
+          const label = w.name+" on "+new Date(w.started).toLocaleString();
+          const choice = prompt(label+" differs. Local has "+w.sets.length+" sets, cloud has "+other.sets.length+". Type LOCAL or CLOUD to keep that version, or Cancel to stop.");
+          if (choice==="CLOUD") continue;
+          if (choice!=="LOCAL") return "Sync cancelled.";
+        }
+        merged.set(w.id,w);
+      }
+      const payload = [...merged.values()];
+      localStorage.setItem(key,account.id);
+      if (serial(payload)!==serial(remote.entries)) await rpc({expected:remote.revision,payload});
+      for (const item of payload) {
+        const w = {...item,profile};
+        const k = prefix+"log."+w.id;
+        const disk = localStorage.getItem(k);
+        if (disk && serial(JSON.parse(disk))!==serial(workouts.get(w.id))) throw new SyncError("Another tab changed history. Reload and sync again.");
+        localStorage.setItem(k,JSON.stringify(w));
+        workouts.set(w.id,w);
+      }
+      showHistory(true);
+      return payload.length+" workouts synced. Sync again after changes.";
+    });
+
 
     let audioCtx = null;
 
