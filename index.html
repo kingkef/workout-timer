@@ -83,11 +83,53 @@
     .up-next strong { font-size:1.1rem; }
     .up-next span { display:block; color:#cbd5e1; font-size:.88rem; margin-top:2px; }
     .up-next a { color:#ddd6fe; background:#443865; padding:8px 12px; }
+    .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px }
+    .pair label,.note { color:#afbed3; font-size:.84rem }
+    .note { margin:6px 0 12px }
+    .pair input, #profile { width:100%; min-width:0; background:#101925; color:var(--text); border:1px solid #394c65; padding:10px; border-radius:9px; font-size:16px; margin-top:4px }
+    #profile { margin:0 }
+    .tools { display:flex; align-items:center; gap:10px; margin-bottom:10px }
+    .action { color:#93c5fd; background:transparent; border:0; cursor:pointer; font:inherit; font-size:.9rem; font-weight:600; padding:10px 4px; white-space:nowrap }
+    .tabs { background:var(--card); padding:4px; border-radius:12px; gap:4px }
+    .tabs button { flex:1; border-radius:9px }
+    .tabs [aria-pressed=true] { background:#29466e; color:white }
+    summary { cursor:pointer; font-weight:600 }
+    summary .note { display:block; margin:4px 0 0 }
+    .log-row { display:flex; gap:8px; justify-content:space-between; align-items:center; border-top:1px solid var(--border); font-size:.88rem; padding:4px 0 }
+    .log-name { color:#93c5fd; margin:16px 0 6px; font-size:.95rem }
+    #edit { width:min(92%,390px); margin:auto; color:var(--text); color-scheme:dark }
+    #edit::backdrop { background:#050912bd }
+    #warning { color:#ffcf78; font-size:.9rem; margin-bottom:10px }
+    #last-set { width:100%; white-space:normal }
   </style>
 </head>
 <body>
   <canvas id="confetti"></canvas>
   <h1>Kingkef's Full Body Workout</h1>
+  <p role="alert" id="warning"></p>
+  <section id="home">
+    <div class="tools">
+      <select id="profile" aria-label="Local profile"></select>
+      <button class="action" id="add-profile">＋ Profile</button>
+    </div>
+    <nav class="tools tabs" aria-label="Training">
+      <button class="action" id="routines" aria-pressed="true">Workouts</button>
+      <button class="action" id="history" aria-pressed="false">History</button>
+    </nav>
+    <p class="note">Saved only in this browser. Anyone using it can view these profiles. Clearing site data removes history.</p>
+    <section id="logs" hidden></section>
+  </section>
+  <dialog id="edit" class="card">
+    <form id="edit-form">
+      <h3 id="edit-title"></h3>
+      <p id="edit-time" class="note"></p>
+      <div class="pair">
+        <label id="edit-count"><span id="edit-unit"></span><input type="number" inputmode="numeric" min="0" step="1" id="edit-reps"></label>
+        <label>Weight (lb)<input type="number" inputmode="decimal" min="0" step="any" id="edit-weight"></label>
+      </div>
+      <div class="pair"><button type="button" class="btn btn-ghost" id="cancel">Cancel</button><button class="btn btn-success">Save</button></div>
+    </form>
+  </dialog>
   <div id="select-screen">
     <div class="card" style="padding: 12px 14px;">
       <div style="font-size: 0.85rem; font-weight: 600; color: #60a5fa; margin-bottom: 8px;">Weekly Schedule</div>
@@ -153,9 +195,17 @@
         <div><small>UP NEXT</small><strong id="next-name"></strong><span id="next-target"></span></div>
         <a id="next-video" class="video-link" target="_blank" rel="noopener">▶ Video</a>
       </div>
+      <div id="entry">
+        <div class="pair">
+          <label id="count"><span id="unit"></span><input type="number" id="reps" min="0" step="1" inputmode="numeric" placeholder="Optional"></label>
+          <label>Weight (lb)<input type="number" id="weight" min="0" step="any" inputmode="decimal" placeholder="Optional"></label>
+        </div>
+        <p class="note" id="previous"></p>
+      </div>
+      <button id="last-set" class="action" hidden></button>
       <div class="controls">
         <button class="btn btn-success" id="start-set-btn">Start Set</button>
-        <button class="btn btn-ghost" id="stop-set-btn" disabled>Stop Set</button>
+        <button class="btn btn-ghost" id="stop-set-btn" disabled>Stop &amp; Log</button>
         <button class="btn btn-rest btn-full hidden" id="skip-rest-btn">Skip Rest</button>
         <button class="btn btn-primary btn-full hidden" id="next-set-btn">Next Set</button>
         <button class="btn btn-ghost btn-full" id="skip-btn">Skip Exercise</button>
@@ -186,6 +236,7 @@
     <div class="card finish-screen">
       <h2>Workout Complete 💪</h2>
       <p id="finish-message">Great work finishing Workout A!</p>
+      <button class="action" id="review">View history</button>
       <button class="btn btn-primary btn-full" id="restart-btn" style="max-width: 240px; margin: 0 auto;">Back to Workouts</button>
     </div>
   </div>
@@ -253,6 +304,163 @@
     const startSetBtn = $("start-set-btn"), stopSetBtn = $("stop-set-btn"), skipRestBtn = $("skip-rest-btn");
     const nextSetBtn = $("next-set-btn"), skipBtn = $("skip-btn"), backBtn = $("back-btn"), restartBtn = $("restart-btn");
     const finishMessage = $("finish-message"), soundToggle = $("sound-toggle");
+    const prefix = "kingkef.timer.v1.";
+    const workouts = new Map();
+    const profiles = new Set(["Me"]);
+    let session = null, entryKey = "", editing = null;
+
+    function warnStorage() {
+      $("warning").textContent = "Storage unavailable or full. Some records may be missing or only available until this page closes.";
+    }
+    function store(key, value) {
+      try { localStorage.setItem(prefix + key, JSON.stringify(value)); }
+      catch { warnStorage(); }
+    }
+    function loadProfiles() {
+      let selected = "Me";
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (!key.startsWith(prefix)) continue;
+          try {
+            const value = JSON.parse(localStorage.getItem(key));
+            if (key === prefix+"selected") selected = value;
+            else if (key.startsWith(prefix+"profile.")) profiles.add(value);
+            else if (key.startsWith(prefix+"log.") && Array.isArray(value.sets) && value.sets.length) {
+              profiles.add(value.profile);
+              workouts.set(value.id, value);
+            }
+          } catch { warnStorage(); }
+        }
+      } catch { warnStorage(); }
+      for (const name of profiles) $("profile").add(new Option(name,name));
+      if (profiles.has(selected)) $("profile").value = selected;
+    }
+    function records() {
+      return [...workouts.values()].filter(w=>w.profile === $("profile").value)
+        .sort((a,b)=>b.started-a.started);
+    }
+    function saveProgress(ended=false) {
+      session.duration = Math.round((Date.now()-session.started)/1000);
+      if (!session.sets.length) return;
+      session.complete = ended && session.sets.length === session.planned;
+      workouts.set(session.id,session);
+      store("log."+session.id, session);
+    }
+    function repUnit(ex) {
+      if (/s$|min$/.test(ex.reps)) return "";
+      return ex.reps.includes("/") ? "reps/" + ex.reps.split("/")[1] : "reps";
+    }
+    function optionalNumber(id) {
+      return $(id).value === "" ? null : $(id).valueAsNumber;
+    }
+    function performanceText(set) {
+      const parts = [];
+      if (set.reps != null) parts.push(set.reps+" "+set.unit);
+      if (set.weight != null) parts.push(set.weight+" lb");
+      parts.push(formatTime(set.seconds));
+      return parts.join(" · ");
+    }
+    function renderEntry(ex) {
+      const resting = state.mode === "resting";
+      $("entry").hidden = resting;
+      $("last-set").hidden = !resting;
+      if (resting) {
+        const last = session.sets.at(-1);
+        $("last-set").textContent = "Edit set " + last.number + " · " + performanceText(last);
+        return;
+      }
+      const key = state.exerciseIndex + "-" + state.setIndex;
+      if (entryKey === key) return;
+      entryKey = key;
+      const unit = repUnit(ex);
+      $("unit").textContent = unit === "reps" ? "Reps" : unit.replace("reps/", "Reps per ");
+      $("count").hidden = !unit;
+      $("reps").value = $("weight").value = "";
+      const prior = records().find(w=>w !== session && w.sets.some(s=>s.name === ex.name));
+      const matches = prior?.sets.filter(s=>s.name === ex.name);
+      const prev = matches?.find(s=>s.number === state.setIndex+1) || matches?.at(-1);
+      $("previous").textContent = prev ? "Last workout · Set "+prev.number+" · "+performanceText(prev)
+        : "Stop & Log records your set. You can edit it during rest.";
+    }
+    function editSet(workout,set) {
+      editing = {workout,set};
+      $("edit-title").textContent = set.name+" · Set "+set.number;
+      $("edit-time").textContent = "Set time · "+formatTime(set.seconds);
+      $("edit-count").hidden = !set.unit;
+      $("edit-unit").textContent = set.unit.replace("reps","Reps");
+      $("edit-reps").value = set.reps ?? "";
+      $("edit-weight").value = set.weight ?? "";
+      $("edit").showModal();
+    }
+    $("edit-form").onsubmit = event => {
+      event.preventDefault();
+      const {workout,set} = editing;
+      set.reps = set.unit ? optionalNumber("edit-reps") : null;
+      set.weight = optionalNumber("edit-weight");
+      store("log."+workout.id,workout);
+      $("edit").close();
+      if (session) renderEntry(currentExercise());
+      else showHistory(true,workout.id);
+    };
+    $("cancel").onclick = ()=>$("edit").close();
+    $("last-set").onclick = ()=>editSet(session,session.sets.at(-1));
+
+    function append(parent,tag,cls,text) {
+      const el = document.createElement(tag);
+      el.className = cls;
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+    function showHistory(open, expand) {
+      $("history").setAttribute("aria-pressed",String(open));
+      $("routines").setAttribute("aria-pressed",String(!open));
+      selectScreen.classList.toggle("hidden",open);
+      const list = $("logs");
+      list.hidden = !open;
+      list.replaceChildren();
+      if (!open) return;
+      const items = records();
+      if (!items.length) append(list,"p","card","No sets logged yet. Start a workout and tap Stop & Log to record your first set.");
+      for (const w of items) {
+        const card = append(list,"details","card","");
+        card.open = w.id === expand;
+        const title = append(card,"summary","",w.name+" · "+(w.complete ? "Complete" : "Partial"));
+        const date = new Date(w.started).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+        const count = new Set(w.sets.map(s=>s.name)).size;
+        append(title,"span","note",date+" · "+formatTime(w.duration)+" elapsed");
+        append(title,"span","note",count+" exercise"+(count===1?"":"s")+" · "+w.sets.length+" of "+w.planned+" sets");
+        let name;
+        for (const set of w.sets) {
+          if (name !== set.name) append(card,"h3","log-name",name=set.name);
+          const row = append(card,"div","log-row","");
+          append(row,"span","","Set "+set.number+" · "+performanceText(set));
+          append(row,"button","action","Edit").onclick = ()=>editSet(w,set);
+        }
+      }
+    }
+    $("history").onclick = ()=>showHistory(true);
+    $("routines").onclick = ()=>showHistory(false);
+    $("review").onclick = ()=>{
+      const id = session.id;
+      resetToSelect();
+      showHistory(true,id);
+    };
+    $("profile").onchange = ()=>{
+      store("selected",$("profile").value);
+      showHistory(!$("logs").hidden);
+    };
+    $("add-profile").onclick = ()=>{
+      const name = prompt("New local profile name")?.trim();
+      if (!name) return;
+      if (name.length > 40 || profiles.has(name)) return alert("Use a unique name up to 40 characters.");
+      profiles.add(name);
+      store("profile."+name,name);
+      $("profile").add(new Option(name,name,true,true));
+      $("profile").onchange();
+    };
+    loadProfiles();
+
     let audioCtx = null;
 
     function ensureAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); }
@@ -305,6 +513,7 @@
         const isLastSet = state.setIndex >= ex.sets - 1, isLastExercise = state.exerciseIndex >= totalExercises() - 1;
         nextSetBtn.textContent = isLastSet ? (isLastExercise ? "Finish Workout" : "Next Exercise") : "Next Set";
       }
+      renderEntry(ex);
       exerciseList.innerHTML = "";
       w.exercises.forEach((e, i) => {
         const div = document.createElement("div");
@@ -325,7 +534,7 @@
       }
     }
 
-    function startWorking() { stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
+    function startWorking() { state.startedAt = Date.now(); stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
 
     function isFinalSet() {
       const ex = currentExercise();
@@ -333,6 +542,14 @@
     }
 
     function stopWorkingAndStartRest() {
+      if (!$("reps").reportValidity() || !$("weight").reportValidity()) return;
+      const unit = repUnit(currentExercise());
+      session.sets.push({
+        name:currentExercise().name, number:state.setIndex+1, unit,
+        reps:unit ? optionalNumber("reps") : null, weight:optionalNumber("weight"),
+        seconds:Math.max(state.seconds, Math.floor((Date.now()-state.startedAt)/1000))
+      });
+      saveProgress();
       if (isFinalSet()) { finishWorkout(); return; }
       stopTimer();
       state.mode = "resting";
@@ -403,13 +620,19 @@
     }
 
     function finishWorkout() {
+      saveProgress(true);
+      state.mode = "idle";
       stopTimer(); activeScreen.classList.add("hidden"); finishScreen.classList.remove("hidden");
-      finishMessage.textContent = "Great work finishing " + WORKOUTS[state.workoutKey].name + "!";
+      finishScreen.querySelector("h2").textContent = session.complete ? "Workout Complete 💪" : "Workout ended";
+      finishMessage.textContent = session.name + " · " + session.sets.length + " sets logged · " + formatTime(session.duration);
       beep(660, 0.15); setTimeout(() => beep(880, 0.2), 180);
-      popConfetti();
+      if (session.complete) popConfetti();
     }
 
     function resetToSelect() {
+      session = null;
+      $("home").hidden = false;
+      showHistory(false);
       stopTimer();
       state = { workoutKey: null, exerciseIndex: 0, setIndex: 0, mode: "idle", seconds: 0, restSeconds: state.restSeconds, timerId: null, soundOn: state.soundOn };
       finishScreen.classList.add("hidden"); activeScreen.classList.add("hidden"); selectScreen.classList.remove("hidden");
@@ -418,6 +641,10 @@
     }
 
     function startWorkout(key) {
+      $("home").hidden = true;
+      entryKey = "";
+      session = { id:crypto.randomUUID(), profile:$("profile").value, name:WORKOUTS[key].name,
+        started:Date.now(), duration:0, sets:[], planned:WORKOUTS[key].exercises.reduce((n,e)=>n+e.sets,0) };
       state.workoutKey = key; state.exerciseIndex = 0; state.setIndex = 0; state.mode = "idle"; state.seconds = 0;
       selectScreen.classList.add("hidden"); finishScreen.classList.add("hidden"); activeScreen.classList.remove("hidden"); render();
     }
@@ -428,7 +655,10 @@
     skipRestBtn.addEventListener("click", skipRest);
     nextSetBtn.addEventListener("click", nextManual);
     skipBtn.addEventListener("click", skipExercise);
-    backBtn.addEventListener("click", resetToSelect);
+    backBtn.addEventListener("click", () => {
+      if ((session.sets.length || state.mode === "working") && !confirm("End this workout? Logged sets stay in History. An unfinished set will be discarded.")) return;
+      resetToSelect();
+    });
     restartBtn.addEventListener("click", resetToSelect);
     document.querySelectorAll(".rest-chip").forEach(chip => chip.addEventListener("click", () => {
       document.querySelectorAll(".rest-chip").forEach(c => c.classList.remove("active"));
