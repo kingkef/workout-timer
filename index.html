@@ -101,6 +101,10 @@
     #edit::backdrop { background:#050912bd }
     #warning { color:#ffcf78; font-size:.9rem; margin-bottom:10px }
     #last-set { width:100%; white-space:normal }
+    .provider { cursor:pointer; width:100%; padding:13px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px; background:#f4f7fc; color:#162537; font:inherit; font-weight:600 }
+    .provider:hover { background:#dbeafe }
+    #apple { background:#080b10; color:white }
+    #guest { width:100% }
   </style>
 </head>
 <body>
@@ -112,12 +116,18 @@
       <select id="profile" aria-label="Local profile"></select>
       <button class="action" id="add-profile">＋ Profile</button>
     </div>
-    <details id="cloud" class="card" hidden>
-      <summary>Account &amp; sync</summary>
-      <p class="note">Sync manually on each device. Use a separate local profile for each account.</p>
+    <details id="cloud" class="card">
+      <summary id="cloud-label">Sign in to sync</summary>
+      <p class="note">Use Sync now on each device. Local profiles remain visible after sign-out.</p>
       <div id="signin">
-        <div class="pair"><label>Email<input id="email" type="email" autocomplete="email"></label><button class="action" id="send-code">Send code</button></div>
-        <div id="otp-step" hidden><div class="pair"><label>Code<input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button class="action" id="verify">Sign in</button></div></div>
+        <button hidden class="provider" id="google">Continue with Google</button>
+        <button hidden class="provider" id="azure">Continue with Microsoft</button>
+        <button hidden class="provider" id="apple">Continue with Apple</button>
+        <div id="email-login" hidden>
+          <div class="pair"><label>Email<input id="email" type="email" autocomplete="email"></label><button class="action" id="send-code">Email me a link</button></div>
+          <div id="otp-step" hidden><div class="pair"><label>Code (if provided)<input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button class="action" id="verify">Verify code</button></div></div>
+        </div>
+        <button id="guest" class="action">Continue as guest</button>
       </div>
       <div id="connected" hidden>
         <p id="account-name" style="overflow-wrap:anywhere"></p>
@@ -537,24 +547,58 @@
       showHistory(true);
     };
     loadProfiles();
-    // Configure with the dedicated project URL and browser publishable key only.
-    const cloudUrl = "", publishableKey = "";
-    let account = null;
-    $("cloud").hidden = !(cloudUrl && publishableKey);
-    async function request(path,body,token) {
-      const headers = {apikey:publishableKey, "Content-Type":"application/json"};
-      if (token) headers.Authorization = "Bearer "+token;
-      const res = await fetch(cloudUrl+path,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
-      if (!res.ok) throw Error("Request failed");
-      return res.status===204 ? null : res.json();
-    }
-    function cloudUI() {
-      $("signin").hidden = !!account;
-      $("connected").hidden = !account;
-      $("account-name").textContent = account?.email || "";
+    const cloudUrl = "https://cwmdhcrsgbmjlyaysmjm.supabase.co";
+    const publishableKey = "sb_publishable_2n5rDSqZo7h5QHfr_qcsew_pmV0tkGz";
+    const returnTo = "https://kingkef.github.io/workout-timer/";
+    let account = null, client;
+    function cloudUI(user) {
+      account = user;
+      $("signin").hidden = !!user;
+      $("connected").hidden = !user;
+      $("account-name").textContent = user?.email || "";
+      $("cloud-label").textContent = user ? "Account & sync" : "Sign in to sync";
       $("cloud-status").textContent = "";
+      $("email").value = "";
       $("otp").value = "";
       $("otp-step").hidden = true;
+    }
+    async function initAuth() {
+      const params = new URLSearchParams(location.search);
+      const code = params.get("code");
+      const failed = params.has("error") || location.hash.startsWith("#error");
+      if (code || failed) {
+        history.replaceState(null,"",location.pathname);
+        $("cloud").open = true;
+      }
+      try {
+        await new Promise((resolve,reject)=>{
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+          script.integrity = "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV";
+          script.crossOrigin = "anonymous";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+        client = window.supabase.createClient(cloudUrl,publishableKey,{auth:{
+          storage:sessionStorage,storageKey:"workout-auth-v1",flowType:"pkce",detectSessionInUrl:false
+        }});
+        let error = failed;
+        if (code) error = (await client.auth.exchangeCodeForSession(code)).error;
+        const {data} = await client.auth.getSession();
+        cloudUI(data.session?.user);
+        client.auth.onAuthStateChange((event,s)=>{
+          if (event==="SIGNED_OUT" || event==="SIGNED_IN" && s?.user.id!==account?.id) cloudUI(s?.user);
+        });
+        const settings = await fetch(cloudUrl+"/auth/v1/settings",{headers:{apikey:publishableKey},signal:AbortSignal.timeout(10000)});
+        if (!settings.ok) throw Error();
+        const {external} = await settings.json();
+        for (const id of ["google","azure","apple"]) $(id).hidden = !external[id];
+        $("email-login").hidden = !external.email;
+        $("cloud-status").textContent = error ? "Sign-in failed. Try again in this tab." : "";
+      } catch {
+        $("cloud-status").textContent = "Account service unavailable. Reload to retry or continue locally.";
+      }
     }
     function cloudAction(id,action) {
       $(id).onclick = async () => {
@@ -569,28 +613,38 @@
       };
     }
     class SyncError extends Error {}
+    for (const provider of ["google","azure","apple"]) {
+      cloudAction(provider,async()=>{
+        const options = {redirectTo:returnTo};
+        if (provider==="azure") options.scopes = "email";
+        if (provider!=="apple") options.queryParams = {prompt:"select_account"};
+        const {error} = await client.auth.signInWithOAuth({provider,options});
+        if (error) throw error;
+        return "Opening sign-in…";
+      });
+    }
+    $("guest").onclick = ()=>$("cloud").open = false;
     cloudAction("send-code",async()=>{
       const email = $("email").value.trim();
       if (!email || !$("email").validity.valid) return "Enter a valid email address.";
-      await request("/auth/v1/otp",{email,create_user:true});
+      const {error} = await client.auth.signInWithOtp({email,options:{emailRedirectTo:returnTo}});
+      if (error) throw error;
       $("otp-step").hidden = false;
-      return "Check your email for a sign-in code.";
+      return "Check your email. Open the link in this same tab or enter the code if provided.";
     });
     cloudAction("verify",async()=>{
-      const result = await request("/auth/v1/verify",{email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});
-      if (!result.access_token || !result.user?.id) return "Request another code.";
-      account = {email:result.user.email,id:result.user.id,token:result.access_token};
-      cloudUI();
-      return "Signed in for this page. Select your local profile before syncing.";
+      const {data,error} = await client.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});
+      if (error) throw error;
+      cloudUI(data.user);
+      return "Signed in. Choose your profile before syncing.";
     });
     cloudAction("signout",async()=>{
-      const token = account.token;
-      account = null;
-      $("email").value = "";
-      cloudUI();
-      await request("/auth/v1/logout?scope=local",{},token);
+      const {error} = await client.auth.signOut({scope:"local"});
+      if (error) throw error;
+      cloudUI(null);
       return "Signed out. Local copies remain on this device.";
     });
+    initAuth();
     function canonical(x) {
       if (Array.isArray(x)) return x.map(canonical);
       if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));
@@ -605,7 +659,17 @@
       if (Object.keys(localStorage).some(k=>k.startsWith(prefix+"link.") && k!==key && localStorage.getItem(k)===account.id))
         return "Choose the profile already linked to this account on this device.";
       if (!confirm("Sync all workouts in "+profile+" with "+account.email+"? Downloads remain visible on this device after sign-out.")) return "Sync cancelled.";
-      const rpc = body=>request("/rest/v1/rpc/workout_sync",body,account.token);
+      const uid = account.id;
+      const rpc = async body=>{
+        const {data:{session:auth}} = await client.auth.getSession();
+        if (!auth || auth.user.id!==uid) throw new SyncError("Please sign in again.");
+        const response = await fetch(cloudUrl+"/rest/v1/rpc/workout_sync",{
+          method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+auth.access_token,"Content-Type":"application/json"},
+          body:JSON.stringify(body),signal:AbortSignal.timeout(20000)
+        });
+        if (!response.ok) throw new SyncError("Sync failed. Check your connection and try syncing again.");
+        return response.json();
+      };
       const remote = await rpc({});
       if (!Array.isArray(remote.entries) || !remote.entries.every(validWorkout)) throw new SyncError("Invalid cloud backup. Sync stopped.");
       const local = backupData();
@@ -636,7 +700,7 @@
         workouts.set(w.id,w);
       }
       showHistory(true);
-      return payload.length+" workouts synced. Sync again after changes.";
+      return payload.length+(payload.length===1?" workout":" workouts")+" synced. Sync again after changes.";
     });
 
 
