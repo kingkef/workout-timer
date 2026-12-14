@@ -228,6 +228,26 @@
     #portrait img {width:56px;height:56px;border-radius:50%;object-fit:cover}
     #progress>.note {margin:0 0 16px}
     #preferences input {scroll-margin-bottom:100px}
+    #exercise-choice {width:100%;padding:12px;margin:14px 0 10px;border:1px solid #425375;border-radius:12px;background:#0c162b;color:white;font-size:16px}
+    .metrics {display:flex;padding:4px;border-radius:12px;background:#0c1526}
+    .metrics button {cursor:pointer;flex:1;background:none;border:none;color:#b5c5e1;font-size:14px;padding:10px 0;border-radius:9px}
+    .metrics button[aria-pressed=true] {background:#42397a;color:#eeeaff;font-weight:700}
+    #progress .card .stats strong {font-size:clamp(14px,4vw,20px);margin-bottom:4px;overflow-wrap:anywhere}
+    .trend {display:flex;gap:9px;font-size:11px;color:#a8bad8;font-variant-numeric:tabular-nums}
+    .axis {display:flex;flex-direction:column;justify-content:space-between;text-align:right;height:154px;margin-top:5px;line-height:14px}
+    .plot-scroll {flex:1;overflow-x:auto;min-width:0;scrollbar-width:thin;scrollbar-color:#485a7b transparent;padding:12px 0 30px}
+    .plot {position:relative;height:140px;background:linear-gradient(transparent 49.7%,#364663 50%,transparent 50.6%);box-shadow:0 1px #364663,0 -1px #364663}
+    .plot svg {width:100%;height:100%;overflow:visible;fill:none;stroke:#ab94ff;stroke-width:3;stroke-linejoin:round}
+    .point {position:absolute;top:0;transform:translateX(-50%);width:46px;height:100%;background:none;cursor:pointer;border:0;color:inherit;font-size:11px}
+    .point:before {content:"";position:absolute;left:50%;top:var(--y);transform:translate(-50%,-50%);background:#182340;border:2px solid #bba9ff;border-radius:50%;width:8px;height:8px}
+    .point[aria-pressed=true]:before {background:#bdaaff;box-shadow:0 0 0 5px #af91ff38;border-color:white}
+    .point span {position:absolute;top:calc(100% + 12px);left:0;width:100%}
+    .point-info {margin-top:10px;background:#0d172b;border-radius:12px;font-size:14px;padding:12px;line-height:1.5;overflow-wrap:anywhere}
+    .point-info small {display:block;color:#b5c6e1;margin-bottom:5px}
+    .point-info div,#records .result {color:#c2b3ff;font-size:14px}
+    #records .card {overflow-wrap:anywhere}
+    #records .score b {flex-shrink:0;max-width:42%;font-size:16px}
+    #records .action {padding:14px 0 0}
   </style>
 </head>
 <body>
@@ -708,9 +728,120 @@
       append(view,"h2","",title);
       return view;
     }
+    // Keep each value attached to its actual set, including when records tie.
+    function bestSet(sets,key) {
+      const tie=s=>key==="weight" ? (s.unit ? (s.reps ?? -1) : s.seconds) : (s.weight ?? 0);
+      return sets.reduce((best,s)=>{
+        if (s[key]==null) return best;
+        return !best || s[key]>best[key] || (s[key]===best[key] && tie(s)>tie(best)) ? s : best;
+      },null);
+    }
+    function setDetails(s) {
+      const parts=[s.weight==null ? "Weight not logged" : s.weight+" lb"];
+      if (s.unit) parts.push(s.reps==null ? "Reps not logged" : s.reps+" "+s.unit);
+      parts.push(formatTime(s.seconds));
+      return parts.join(" · ");
+    }
+    const trend={profile:null,name:"",key:""};
+    function exerciseGraph(view,items) {
+      const card=append(view,"div","card","");
+      append(card,"h3","","Exercise Progress");
+      const picker=append(card,"select","","");
+      picker.id="exercise-choice";
+      picker.setAttribute("aria-label","Exercise");
+      const names=[...new Set(items.flatMap(w=>w.sets.map(s=>s.name)))];
+      const chosen=trend.profile===activeProfile && names.includes(trend.name) ? trend.name : names[0];
+      for (const name of names.sort((a,b)=>a.localeCompare(b))) picker.add(new Option(name,name));
+      picker.value=chosen;
+      if (trend.profile!==activeProfile || chosen!==trend.name) trend.key="";
+      const tabs=append(card,"div","metrics","");
+      const panel=append(card,"div","","");
+      function selectExercise() {
+        trend.profile=activeProfile;
+        trend.name=picker.value;
+        const sessions=items.map(w=>({w,sets:w.sets.filter(s=>s.name===picker.value)}))
+          .filter(x=>x.sets.length).reverse();
+        const options=[
+          ["weight","Weight","lb"],["reps","Reps",sessions.find(x=>x.sets[0].unit)?.sets[0].unit],
+          ["seconds","Time","sec"],["sets","Sets","sets"]
+        ].filter(([key])=>key==="sets" || sessions.some(x=>x.sets.some(s=>s[key]!=null && (key!=="seconds" || !s.unit))));
+        tabs.replaceChildren();
+        function plot(key) {
+          trend.key=key;
+          for (const b of tabs.children) b.setAttribute("aria-pressed",String(b.dataset.key===key));
+          panel.replaceChildren();
+          const unit=options.find(o=>o[0]===key)[2];
+          const points=sessions.map(({w,sets})=>{
+            const s=key==="sets" ? null : bestSet(sets,key);
+            return {w,sets,s,value:key==="sets" ? sets.length : s?.[key]};
+          }).filter(p=>p.value!=null);
+          const valueText=v=>key==="seconds" ? formatTime(v) : v+" "+unit;
+          const values=points.map(p=>p.value);
+          const max=Math.max(...values), last=values.at(-1);
+          const stats=append(panel,"div","stats","");
+          for (const [label,value] of [["Latest",valueText(last)],["Best",valueText(max)],["Sessions",points.length]]) {
+            const box=append(stats,"div","","");
+            append(box,"strong","",value);
+            box.append(label);
+          }
+          append(panel,"p","note",(key==="sets"?"Total sets":"Best set")+" per workout · "+unit);
+          const graph=append(panel,"div","trend","");
+          const axis=append(graph,"div","axis","");
+          const ceiling=Math.max(2,Math.ceil(max/2)*2);
+          for (const n of [ceiling,ceiling/2,0]) append(axis,"span","",n);
+          const scroll=append(graph,"div","plot-scroll","");
+          const area=append(scroll,"div","plot","");
+          area.style.minWidth=points.length*48+"px";
+          const coords=values.map((v,i)=>[(i+.5)*100/values.length,100-v/ceiling*100]);
+          const ns="http://www.w3.org/2000/svg";
+          const svg=document.createElementNS(ns,"svg");
+          svg.setAttribute("viewBox","0 0 100 100");
+          svg.setAttribute("preserveAspectRatio","none");
+          svg.setAttribute("aria-hidden","true");
+          const line=document.createElementNS(ns,"polyline");
+          line.setAttribute("points",coords.join(" "));
+          line.setAttribute("vector-effect","non-scaling-stroke");
+          svg.append(line);
+          area.append(svg);
+          const detail=append(panel,"div","point-info","");
+          detail.setAttribute("aria-live","polite");
+          const buttons=points.map(({w,s,sets,value},i)=>{
+            const date=new Date(w.started);
+            const stamp=date.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+            const button=append(area,"button","point","");
+            button.style.left=coords[i][0]+"%";
+            button.style.setProperty("--y",coords[i][1]+"%");
+            button.setAttribute("aria-label",stamp+" · "+valueText(value));
+            append(button,"span","",(date.getMonth()+1)+"/"+date.getDate());
+            button.onclick=()=>{
+              for (const b of buttons) b.setAttribute("aria-pressed",String(b===button));
+              detail.replaceChildren();
+              append(detail,"strong","",w.name+" · "+(s?"Set "+s.number:sets.length+" sets"));
+              append(detail,"small","",stamp+(w.complete?"":" · Partial"));
+              for (const row of s?[s]:sets) append(detail,"div","",(s?"":"Set "+row.number+" · ")+setDetails(row));
+            };
+            return button;
+          });
+          buttons.at(-1).click();
+          scroll.scrollLeft=scroll.scrollWidth;
+          if (points.length>1) append(panel,"p","note","Tap a point for set details. Scroll sideways for earlier workouts.");
+          if (points.length===1) append(panel,"p","note","Log another workout with this metric to see a trend.");
+        }
+        for (const [key,label] of options) {
+          const b=append(tabs,"button","",label);
+          b.dataset.key=key;
+          b.onclick=()=>plot(key);
+        }
+        plot(options.some(o=>o[0]===trend.key)?trend.key:options[0][0]);
+      }
+      picker.onchange=()=>{trend.key="";selectExercise();};
+      selectExercise();
+    }
     function renderProgress() {
       const view=heading("progress","Progress"), items=records();
       if (!items.length) return append(view,"p","card","Log your first set to see your weekly activity.");
+      exerciseGraph(view,items);
+      append(view,"h3","","Workout overview");
       const stats=append(view,"div","stats","");
       const totals=[
         ["Completed",items.filter(w=>w.complete).length],
@@ -748,29 +879,41 @@
       for (const [name,n] of groups) append(append(breakdown,"div","score",name),"b","",n);
     }
     function renderRecords() {
-      const view=heading("records","Personal records"), best=new Map();
+      const view=heading("records","Personal records"), groups=new Map();
       for (const w of records()) for (const s of w.sets) {
-        function consider(metric,value,label) {
-          if (!(value>0)) return;
-          if (!best.has(s.name)) best.set(s.name,new Map());
-          const group=best.get(s.name);
-          if (!group.has(metric) || group.get(metric).value<value)
-            group.set(metric,{value,label,date:new Date(w.started).toLocaleDateString()});
-        }
-        consider("Heaviest set",s.weight,s.weight+" lb");
-        if (s.unit) consider("Most "+s.unit,s.reps,s.reps+" "+s.unit);
-        else consider("Longest set",s.seconds,formatTime(s.seconds));
+        if (!groups.has(s.name)) groups.set(s.name,[]);
+        groups.get(s.name).push({w,s});
       }
-      if (!best.size) return append(view,"p","card","Log reps, weight or a timed exercise to set your first record.");
-      for (const [name,group] of best) {
+      for (const [name,entries] of groups) {
+        const rows=[];
+        for (const [key,title] of [["weight","Heaviest set"],["reps","Most reps"],["seconds","Longest timed set"]]) {
+          const best=bestSet(entries.map(e=>e.s).filter(s=>key!=="seconds" || !s.unit),key);
+          if (!best || !best[key]) continue;
+          const w=entries.find(e=>e.s===best).w;
+          const label=key==="weight"?best.weight+" lb":key==="reps"?best.reps+" "+best.unit:formatTime(best.seconds);
+          rows.push({title,label,w,best,key});
+        }
+        if (!rows.length) continue;
         const card=append(view,"div","card","");
         append(card,"h3","",name);
-        for (const [metric,r] of group) {
+        for (const {title,label,w,best,key} of rows) {
           const row=append(card,"div","score","");
-          append(append(row,"span","",metric),"small","",r.date);
-          append(row,"b","",r.label);
+          const info=append(row,"span","",title);
+          append(row,"b","",label);
+          const context=[];
+          if (key!=="weight") context.push(best.weight==null?"Weight not logged":best.weight+" lb");
+          if (best.unit && key!=="reps") context.push(best.reps==null?"Reps not logged":best.reps+" "+best.unit);
+          if (key!=="seconds") context.push(formatTime(best.seconds));
+          append(info,"small","result",context.join(" · "));
+          append(info,"small","",w.name+" · Set "+best.number+(w.complete?"":" · Partial"));
+          append(info,"small","",new Date(w.started).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
         }
+        append(card,"button","action","View progress →").onclick=()=>{
+          Object.assign(trend,{name,profile:activeProfile,key:rows[0].key});
+          navigate("progress",null,true);
+        };
       }
+      if (view.children.length===1) append(view,"p","card","Log reps, weight or a timed exercise to set your first record.");
     }
     function renderHistory(expand) {
       const list=heading("logs","Workout history");
