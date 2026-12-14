@@ -138,11 +138,14 @@
     .workout-btn:nth-child(2){border-left-color:#ad92ff}
     .workout-btn:nth-child(3){border-left-color:#42d3bc}
     .workout-btn:last-child{border-left-color:#ffbd73}
-    .week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:11px;text-align:center;color:#a8bddb}
-    .week span {background:#1e2c46;border-radius:8px;padding:8px 0}
-    .week b {display:block;color:#eff5ff;margin-top:4px;font-size:13px}
+    .week {display:flex;flex-wrap:wrap;gap:6px;font-size:12px;text-align:center;color:#a8bddb}
+    .week span {flex:1 0 21%;background:#1e2c46;border-radius:8px;padding:9px 3px}
+    .week b {display:block;color:#eff5ff;margin-top:4px;font-size:13px;line-height:1.35;text-wrap:balance}
     .week span.today {background:#2653ad;color:white}
-    .key {font-size:11px;color:#b6c7df;margin-top:9px}
+    @media (min-width:680px) {
+      body:has(#app:not([hidden]) #select-screen:not(.hidden)) {max-width:800px}
+      .week span {flex-basis:12%}
+    }
     #loading {text-align:center;padding-top:32vh;color:#adc5f1}
     #loading:not([hidden]) ~ .gate {display:none}
     #select-screen .card:last-child {padding:0;background:none;border:none}
@@ -257,10 +260,14 @@
     <div class="card" style="padding: 12px 14px;">
       <div style="font-size: 0.85rem; font-weight: 600; color: #60a5fa; margin-bottom: 8px;">Weekly Schedule</div>
       <div class="week">
-        <span>Mon<b>A</b></span><span>Tue<b>M+</b></span><span>Wed<b>B</b></span>
-        <span>Thu<b>M</b></span><span>Fri<b>C</b></span><span>Sat<b>Z2</b></span><span>Sun<b>Rest</b></span>
+        <span>Mon<b>Workout A</b></span>
+        <span>Tue<b>Mobility&nbsp;+<br>Zone&nbsp;2</b></span>
+        <span>Wed<b>Workout B</b></span>
+        <span>Thu<b>Mobility</b></span>
+        <span>Fri<b>Workout C</b></span>
+        <span>Sat<b>Optional<br>Zone&nbsp;2</b></span>
+        <span>Sun<b>Rest</b></span>
       </div>
-      <p class="key">M = Mobility · M+ includes Zone 2 · Saturday optional</p>
     </div>
     <div class="card">
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; text-align: center;">Choose a workout to begin</p>
