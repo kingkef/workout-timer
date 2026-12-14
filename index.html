@@ -479,6 +479,7 @@
       showHistory(true,id);
     };
     $("profile").onchange = ()=>{
+      $("cloud-status").textContent = "";
       store("selected",$("profile").value);
       showHistory(!$("logs").hidden);
     };
@@ -656,9 +657,10 @@
       const key = prefix+"link."+profile;
       const owner = localStorage.getItem(key);
       if (owner && owner !== account.id) return "This profile is linked to a different account.";
-      if (Object.keys(localStorage).some(k=>k.startsWith(prefix+"link.") && k!==key && localStorage.getItem(k)===account.id))
-        return "Choose the profile already linked to this account on this device.";
-      if (!confirm("Sync all workouts in "+profile+" with "+account.email+"? Downloads remain visible on this device after sign-out.")) return "Sync cancelled.";
+      const linked = Object.keys(localStorage).find(k=>k.startsWith(prefix+"link.") && k!==key && localStorage.getItem(k)===account.id);
+      const linkedName = linked?.slice((prefix+"link.").length);
+      if (linked && [...workouts.values()].some(w=>w.profile===linkedName))
+        return "Select "+linkedName+" in the profile menu. It is linked to this account.";
       const uid = account.id;
       const rpc = async body=>{
         const {data:{session:auth}} = await client.auth.getSession();
@@ -674,6 +676,15 @@
       if (!Array.isArray(remote.entries) || !remote.entries.every(validWorkout)) throw new SyncError("Invalid cloud backup. Sync stopped.");
       const local = backupData();
       if (!local.every(validWorkout)) throw new SyncError("Invalid local workout. Sync stopped.");
+      if (!local.length && !remote.entries.length) {
+        const elsewhere = [...profiles].filter(name=>name!==profile && [...workouts.values()].some(w=>w.profile===name));
+        return "Nothing to sync. "+profile+" and the cloud are empty. "+
+          (elsewhere.length ? "Check the profile menu for your workouts. Profiles with history: "+elsewhere.join(", ")+"."
+            : "Use Sync now in the browser where History shows your workouts, then sync here again.");
+      }
+      const transfer = local.length+" in "+profile+" on this device · "+remote.entries.length+" in the cloud";
+      const change = linked ? "Switch the account link from the empty profile "+linkedName+" to "+profile+"? " : "";
+      if (!confirm(change+"Sync with "+account.email+"?\n"+transfer+"\nDownloads remain visible after sign-out.")) return "Sync cancelled.";
       const merged = new Map(remote.entries.map(w=>[w.id,w]));
       for (const w of merged.values()) {
         if (workouts.has(w.id) && workouts.get(w.id).profile!==profile) return "A workout belongs to another profile here. Sync stopped.";
@@ -689,8 +700,12 @@
         merged.set(w.id,w);
       }
       const payload = [...merged.values()];
-      localStorage.setItem(key,account.id);
-      if (serial(payload)!==serial(remote.entries)) await rpc({expected:remote.revision,payload});
+      if (serial(payload)!==serial(remote.entries)) {
+        const saved = await rpc({expected:remote.revision,payload});
+        if (serial(saved.entries)!==serial(payload)) throw new SyncError("Upload could not be verified. Try syncing again.");
+      }
+      localStorage.setItem(key,uid);
+      if (linked) localStorage.removeItem(linked);
       for (const item of payload) {
         const w = {...item,profile};
         const k = prefix+"log."+w.id;
@@ -700,7 +715,7 @@
         workouts.set(w.id,w);
       }
       showHistory(true);
-      return payload.length+(payload.length===1?" workout":" workouts")+" synced. Sync again after changes.";
+      return "Synced "+profile+" · "+payload.length+(payload.length===1?" workout":" workouts")+" in the cloud. On your other device, sign in and tap Sync now.";
     });
 
 
