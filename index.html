@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e293b'/><rect x='28' y='44' width='44' height='12' rx='3' fill='%2393c5fd'/><rect x='8' y='30' width='22' height='40' rx='6' fill='%23e2e8f0'/><rect x='70' y='30' width='22' height='40' rx='6' fill='%23e2e8f0'/><rect x='12' y='36' width='14' height='28' rx='4' fill='%23cbd5e1'/><rect x='74' y='36' width='14' height='28' rx='4' fill='%23cbd5e1'/></svg>" />
-  <title>Kingkef's Full Body Workout</title>
+  <title>KingKef's Full Body Workout</title>
   <style>
     :root {
       --bg: #0f1419;
@@ -105,41 +105,134 @@
     .provider:hover { background:#dbeafe }
     #apple { background:#080b10; color:white }
     #guest { width:100% }
+    [hidden] {display:none!important}
+    body {--bg:#0a1020;--card:#131e33;--border:#283956;--muted:#a4b5d1;--accent:#528aff;background:radial-gradient(ellipse at 50% 0,#172b55,transparent 58%),var(--bg);padding:16px;min-height:100svh}
+    .gate {min-height:calc(100svh - 32px);display:grid;place-items:center;text-align:center}
+    .hero {width:100%;padding:16px 0}
+    .hero svg {max-height:38svh;filter:drop-shadow(0 8px 28px #416aff45)}
+    .eyebrow, header small {font-size:12px;text-transform:uppercase;color:#91cfff;font-weight:800;letter-spacing:.18em}
+    .eyebrow {margin:22px 0 10px}
+    .hero h1 {font-size:clamp(30px,8.9vw,47px);letter-spacing:-.05em;line-height:1.06}
+    .tagline {margin:18px auto 30px;color:#bccbe4;max-width:320px;line-height:1.6}
+    .primary {border:0;border-radius:30px;background:#165bd9;color:white;min-height:50px;font-size:16px;font-weight:700;width:100%;cursor:pointer}
+    #begin {background:linear-gradient(105deg,#3176fe,#6958ed);max-width:360px;box-shadow:0 10px 30px #336eff38}
+    #begin span {margin-left:10px;font-size:20px}
+    .sheet {width:100%;max-width:410px;background:white;color:#17223a;border-radius:26px;padding:26px clamp(20px,6vw,36px);position:relative;box-shadow:0 20px 60px #0004}
+    .sheet h2 {font-size:24px;letter-spacing:-.035em;margin:12px 0 24px}
+    .sheet label {display:block;text-align:left;font-weight:600;font-size:14px}
+    .sheet input {display:block;width:100%;padding:14px;border:1px solid #bac5d5;border-radius:12px;font-size:16px;margin:7px 0 16px}
+    .sheet .action {color:#225cc1}
+    .sheet p {color:#52617e;font-size:14px;margin:12px 0}
+    #go-back {position:absolute;top:12px;left:16px}
+    #or {display:flex;align-items:center;gap:12px;margin:20px 0;color:#718199;font-size:14px}
+    #or:before,#or:after {content:"";flex:1;height:1px;background:#dbe1eb}
+    .provider {border:1px solid #cfd7e5;background:white;border-radius:28px;font-weight:600}
+    #google svg {vertical-align:-3px;margin-right:10px}
+    header {display:flex;align-items:center;justify-content:space-between;margin:6px 0 20px}
+    header h1 {margin:0;font-size:21px;letter-spacing:-.04em}
+    #avatar {width:44px;height:44px;border-radius:50%;border:2px solid #8cbaff;background:#314b8a;color:white;font-size:18px;cursor:pointer;overflow:hidden}
+    #photo {width:100%;height:100%;object-fit:cover}
+    #greeting {font-size:25px;letter-spacing:-.035em;margin:16px 0;overflow-wrap:anywhere}
+    #cloud-status:not(:empty) {color:#bbd4ff;font-size:14px;margin-bottom:14px}
+    .workout-btn {border:1px solid #324666;background:linear-gradient(110deg,#203455,#192540);border-left:4px solid #699fff}
+    .workout-btn:nth-child(2){border-left-color:#ad92ff}
+    .workout-btn:nth-child(3){border-left-color:#42d3bc}
+    .workout-btn:last-child{border-left-color:#ffbd73}
+    .week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:11px;text-align:center;color:#a8bddb}
+    .week span {background:#1e2c46;border-radius:8px;padding:8px 0}
+    .week b {display:block;color:#eff5ff;margin-top:4px;font-size:13px}
+    .week span.today {background:#2653ad;color:white}
+    .key {font-size:11px;color:#b6c7df;margin-top:9px}
+    #loading {text-align:center;padding-top:32vh;color:#adc5f1}
+    #loading:not([hidden]) ~ .gate {display:none}
+    #select-screen .card:last-child {padding:0;background:none;border:none}
+    #select-screen .card:last-child>p {display:none}
   </style>
 </head>
 <body>
   <canvas id="confetti"></canvas>
-  <h1>Kingkef's Full Body Workout</h1>
-  <p role="alert" id="warning"></p>
-  <section id="home">
-    <div class="tools">
-      <select id="profile" aria-label="Local profile"></select>
-      <button class="action" id="add-profile">＋ Profile</button>
+  <p id="loading" role="status">Opening your workout…</p>
+  <section id="welcome" class="gate" hidden>
+    <div class="hero">
+      <svg viewBox="0 0 360 300" width="100%" aria-hidden="true">
+        <defs>
+          <linearGradient id="stroke" x2="1" y2="1"><stop stop-color="#63efff"/><stop offset="1" stop-color="#7462ff"/></linearGradient>
+          <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#bacaff"/><stop offset="1" stop-color="#5b7dd9"/></linearGradient>
+        </defs>
+        <g transform="translate(180 150)" fill="none">
+          <circle r="138" stroke="#5474bf" opacity=".5" stroke-width="6" stroke-dasharray="1 6.23"/>
+          <g stroke-width="12" transform="rotate(-90)">
+            <circle r="117" stroke="#1e325b"/><circle r="117" stroke="url(#stroke)" stroke-linecap="round" stroke-dasharray="640 800"/>
+            <circle r="95" stroke="#243461"/><circle r="95" stroke="#9781ff" stroke-linecap="round" stroke-dasharray="410 800"/>
+          </g>
+          <g transform="rotate(-32)" fill="url(#steel)" stroke="#102458" stroke-width="2">
+            <rect x="-92" y="-10" width="184" height="20" rx="6"/>
+            <g id="plate"><rect x="41" y="-48" width="24" height="96" rx="8"/><rect x="65" y="-33" width="17" height="66" rx="6"/></g>
+            <use href="#plate" transform="scale(-1 1)"/>
+          </g>
+        </g>
+      </svg>
+      <p class="eyebrow">Welcome to</p>
+      <h1>KingKef's<br>Full Body Workout</h1>
+      <p class="tagline">Time your sets, track your lifts and see your progress across devices.</p>
+      <button class="primary" id="begin">Get Started <span aria-hidden="true">→</span></button>
     </div>
-    <details id="cloud" class="card">
-      <summary id="cloud-label">Sign in to sync</summary>
-      <p class="note">Use Sync now on each device. Local profiles remain visible after sign-out.</p>
-      <div id="signin">
-        <button hidden class="provider" id="google">Continue with Google</button>
-        <button hidden class="provider" id="azure">Continue with Microsoft</button>
-        <button hidden class="provider" id="apple">Continue with Apple</button>
-        <div id="email-login" hidden>
-          <div class="pair"><label>Email<input id="email" type="email" autocomplete="email"></label><button class="action" id="send-code">Email me a link</button></div>
-          <div id="otp-step" hidden><div class="pair"><label>Code (if provided)<input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button class="action" id="verify">Verify code</button></div></div>
-        </div>
-        <button id="guest" class="action">Continue as guest</button>
+  </section>
+  <section id="signin" class="gate" hidden>
+    <div class="sheet">
+      <button id="go-back" class="action">← Back</button>
+      <svg width="62" height="62" viewBox="0 0 64 64" fill="none" stroke="#2862dc" stroke-width="2" aria-hidden="true"><circle cx="32" cy="32" r="30"/><circle cx="32" cy="23" r="10"/><path d="M12 54C12 29 52 29 52 54"/></svg>
+      <h2>Sign in to your account</h2>
+      <div id="email-login" hidden>
+        <label>Email address<input id="email" type="email" autocomplete="email" placeholder="Enter your email"></label>
+        <button class="primary" id="send-code">Email me a sign-in link</button>
+        <div id="otp-step" hidden><label>Code (if provided)<input id="otp" inputmode="numeric" autocomplete="one-time-code"></label><button class="primary" id="verify">Verify code</button></div>
+      </div>
+      <div id="or" hidden>or</div>
+      <button hidden class="provider" id="google"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.3h6c-.3 1.4-1.1 2.6-2.3 3.4v2.8h3.6c2.1-2 3.3-4.8 3.3-8.2"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.5l-3.6-2.8c-3.6 2.4-8.6.7-10-3.6H2v2.9c1.9 3.6 5.6 6 10 6"/><path fill="#FBBC05" d="M5.7 14.1a7 7 0 010-4.2V7H2a11 11 0 000 10z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.2 1.6l3.2-3.1C14-1 5.4.4 2 7l3.7 2.9C6.6 7.3 9 5.4 12 5.4"/></svg>Sign in with Google</button>
+      <button hidden class="provider" id="azure">Continue with Microsoft</button>
+      <button hidden class="provider" id="apple">Continue with Apple</button>
+      <p id="login-status" role="status">Loading sign-in options…</p>
+      <button id="guest" class="action">Continue as guest</button>
+    </div>
+  </section>
+  <section id="setup" class="gate" hidden>
+    <form id="profile-form" class="sheet">
+      <h2>Create your profile</h2>
+      <p>Choose the name you'll see during your workouts.</p>
+      <label>Profile name<input id="new-name" required maxlength="40" autocomplete="nickname"></label>
+      <p>Completed workouts sync to your account. Local copies stay on this device after sign-out.</p>
+      <button class="primary" id="create">Create profile</button>
+      <p id="setup-error" role="alert"></p>
+      <button type="button" class="action" id="cancel-profile">Sign out</button>
+    </form>
+  </section>
+  <p role="alert" id="warning"></p>
+  <div id="app" hidden>
+    <header>
+      <div><small>KINGKEF'S</small><h1>Full Body Workout</h1></div>
+      <button id="avatar" aria-label="Account and profile" aria-expanded="false"><span id="initial"></span><img hidden id="photo" alt="" referrerpolicy="no-referrer"></button>
+    </header>
+    <section id="cloud" class="card" hidden>
+      <div class="tools">
+        <select id="profile" aria-label="Local profile"></select>
+        <button class="action" id="add-profile">＋ Profile</button>
       </div>
       <div id="connected" hidden>
         <p id="account-name" style="overflow-wrap:anywhere"></p>
         <div class="tools"><button class="action" id="sync">Sync now</button><button class="action" id="signout">Sign out</button></div>
       </div>
-      <p class="note" role="status" id="cloud-status"></p>
-    </details>
+      <button class="action" id="login">Sign in to sync</button>
+      <p class="note">This browser keeps local profiles and history after sign-out. Anyone using it can see them.</p>
+    </section>
+    <p id="cloud-status" role="status"></p>
+  <section id="home">
+    <h2 id="greeting"></h2>
     <nav class="tools tabs" aria-label="Training">
       <button class="action" id="routines" aria-pressed="true">Workouts</button>
       <button class="action" id="history" aria-pressed="false">History</button>
     </nav>
-    <p class="note">Workouts are saved in this browser by default. Anyone using it can view these profiles. Clearing site data removes history.</p>
+
     <div id="backups" hidden>
       <div class="tools">
         <button class="action" id="export">Download backup</button>
@@ -163,36 +256,11 @@
   <div id="select-screen">
     <div class="card" style="padding: 12px 14px;">
       <div style="font-size: 0.85rem; font-weight: 600; color: #60a5fa; margin-bottom: 8px;">Weekly Schedule</div>
-      <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 0.7rem;">
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Mon</div>
-          <div style="font-weight: 600;">Workout A</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Tue</div>
-          <div style="font-weight: 600;">Mobility + Zone 2</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Wed</div>
-          <div style="font-weight: 600;">Workout B</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Thu</div>
-          <div style="font-weight: 600;">Mobility</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Fri</div>
-          <div style="font-weight: 600;">Workout C</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Sat</div>
-          <div style="font-weight: 600;">Optional Zone 2</div>
-        </div>
-        <div style="background: #1e293b; border-radius: 6px; padding: 6px 2px;">
-          <div style="color: var(--muted); margin-bottom: 2px;">Sun</div>
-          <div style="font-weight: 600;">Rest</div>
-        </div>
+      <div class="week">
+        <span>Mon<b>A</b></span><span>Tue<b>M+</b></span><span>Wed<b>B</b></span>
+        <span>Thu<b>M</b></span><span>Fri<b>C</b></span><span>Sat<b>Z2</b></span><span>Sun<b>Rest</b></span>
       </div>
+      <p class="key">M = Mobility · M+ includes Zone 2 · Saturday optional</p>
     </div>
     <div class="card">
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; text-align: center;">Choose a workout to begin</p>
@@ -269,6 +337,7 @@
       <button class="action" id="review">View history</button>
       <button class="btn btn-primary btn-full" id="restart-btn" style="max-width: 240px; margin: 0 auto;">Back to Workouts</button>
     </div>
+  </div>
   </div>
   <script>
     const WORKOUTS = {
@@ -556,17 +625,108 @@
     const cloudUrl = "https://cwmdhcrsgbmjlyaysmjm.supabase.co";
     const publishableKey = "sb_publishable_2n5rDSqZo7h5QHfr_qcsew_pmV0tkGz";
     const returnTo = "https://kingkef.github.io/workout-timer/";
-    let account = null, client;
-    function cloudUI(user) {
-      account = user;
-      $("signin").hidden = !!user;
-      $("connected").hidden = !user;
-      $("account-name").textContent = user?.email || "";
-      $("cloud-label").textContent = user ? "Account & sync" : "Sign in to sync";
+    let account = null, client, activeProfile = "", busy = false;
+    const linkPrefix = prefix+"link.";
+    document.querySelectorAll(".week span")[(new Date().getDay()+6)%7].classList.add("today");
+    function screen(page) {
+      $("loading").hidden=true;
+      for (const id of ["welcome","signin","setup","app"]) $(id).hidden = id!==page;
+      $("cloud").hidden = true;
+      $("avatar").setAttribute("aria-expanded","false");
+      window.scrollTo(0,0);
+    }
+    $("begin").onclick = $("login").onclick = ()=>screen("signin");
+    $("go-back").onclick = ()=>screen("welcome");
+    $("avatar").onclick = ()=>{
+      $("cloud").hidden = !$("cloud").hidden;
+      $("avatar").setAttribute("aria-expanded",String(!$("cloud").hidden));
+    };
+    function avatar(user) {
+      const photo = $("photo");
+      photo.hidden = true;
+      $("initial").hidden = false;
+      $("initial").textContent = (user?.email || "Guest")[0].toUpperCase();
+      photo.removeAttribute("src");
+      const url = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+      if (typeof url==="string" && /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(url)) {
+        photo.onload = ()=>{ if (account?.id===user.id) {photo.hidden=false; $("initial").hidden=true;} };
+        photo.src = url;
+      }
+    }
+    function enter(profile) {
+      activeProfile = profile;
+      $("profile").value = profile;
+      $("profile").closest(".tools").hidden = !!account;
+      $("avatar").title = account ? "Account and sync" : "Guest profiles and sign-in";
+      $("connected").hidden = !account;
+      $("login").hidden = !!account;
+      $("account-name").textContent = account?.email || "";
+      $("greeting").textContent = account ? (profile==="Me" ? "Welcome back" : "Welcome back, "+profile) : "Choose your workout";
       $("cloud-status").textContent = "";
-      $("email").value = "";
-      $("otp").value = "";
+      avatar(account);
+      resetToSelect();
+      screen("app");
+      if (account) backgroundSync();
+    }
+    function bindProfile(name,user) {
+      let unique = name, n=2;
+      while (profiles.has(unique) || localStorage.getItem(linkPrefix+unique)) unique=name+" ("+(n++)+")";
+      localStorage.setItem(linkPrefix+unique,user.id);
+      localStorage.setItem(prefix+"profile."+unique,JSON.stringify(unique));
+      profiles.add(unique);
+      $("profile").add(new Option(unique,unique));
+      return unique;
+    }
+    function cloudUI(user) {
+      if (account?.id && user?.id===account.id) return;
+      account = user || null;
+      $("email").value = $("otp").value = "";
       $("otp-step").hidden = true;
+      if (!user) {
+        if (session) resetToSelect();
+        activeProfile = "";
+        avatar(null);
+        showHistory(false);
+        screen("welcome");
+        return;
+      }
+      const link = Object.keys(localStorage).find(k=>k.startsWith(linkPrefix) && localStorage.getItem(k)===user.id);
+      const name = link?.slice(linkPrefix.length);
+      const stored = user.user_metadata?.workout_profile;
+      if (name && profiles.has(name)) return enter(name);
+      if (typeof stored==="string" && stored.trim()) return enter(bindProfile(stored.trim().slice(0,40),user));
+      $("new-name").value = (user.email || "").split("@")[0].slice(0,40);
+      $("setup-error").textContent = "";
+      // Legacy accounts on a new device may have cloud workouts but no saved display name.
+      $("loading").hidden=false;
+      readHistory(user.id,{}).then(remote=>{
+        if (account?.id!==user.id) return;
+        if (remote.entries.length) enter(bindProfile($("new-name").value || "Me",user));
+        else screen("setup");
+      }).catch(()=>{if(account?.id===user.id) screen("setup");});
+    }
+    $("profile-form").onsubmit = async event=>{
+      event.preventDefault();
+      const name=$("new-name").value.trim(), user=account;
+      if (!name) { $("setup-error").textContent="Enter a profile name."; return; }
+      $("create").disabled = $("cancel-profile").disabled = true;
+      try {
+        const {error}=await client.auth.updateUser({data:{workout_profile:name}});
+        if (error || account?.id!==user.id) throw Error();
+        enter(bindProfile(name,user));
+        $("greeting").textContent="Welcome, "+activeProfile;
+      } catch { $("setup-error").textContent="Could not save your profile. Check your connection and browser storage, then retry."; }
+      finally { $("create").disabled = $("cancel-profile").disabled = false; }
+    };
+    $("cancel-profile").onclick = ()=>$("signout").click();
+    $("guest").onclick = ()=>enter($("profile").value);
+    function authStorage() {
+      try {
+        const key="workout-auth-v1";
+        if (!localStorage.getItem(key) && sessionStorage.getItem(key)) localStorage.setItem(key,sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        return localStorage;
+      } catch { return sessionStorage; }
     }
     async function initAuth() {
       const params = new URLSearchParams(location.search);
@@ -574,7 +734,7 @@
       const failed = params.has("error") || location.hash.startsWith("#error");
       if (code || failed) {
         history.replaceState(null,"",location.pathname);
-        $("cloud").open = true;
+        screen("signin");
       }
       try {
         await new Promise((resolve,reject)=>{
@@ -582,17 +742,20 @@
           script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
           script.integrity = "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV";
           script.crossOrigin = "anonymous";
-          script.onload = resolve;
+          const timeout = setTimeout(()=>reject(Error("Sign-in timed out")),12000);
+          script.onload = ()=>{ clearTimeout(timeout); resolve(); };
           script.onerror = reject;
           document.head.append(script);
         });
         client = window.supabase.createClient(cloudUrl,publishableKey,{auth:{
-          storage:sessionStorage,storageKey:"workout-auth-v1",flowType:"pkce",detectSessionInUrl:false
+          storage:authStorage(),storageKey:"workout-auth-v1",flowType:"pkce",detectSessionInUrl:false
         }});
         let error = failed;
         if (code) error = (await client.auth.exchangeCodeForSession(code)).error;
         const {data} = await client.auth.getSession();
-        cloudUI(data.session?.user);
+        if (data.session?.user) cloudUI(data.session.user);
+        else if (code || failed) screen("signin");
+        else if ($("app").hidden && $("signin").hidden) screen("welcome");
         client.auth.onAuthStateChange((event,s)=>{
           if (event==="SIGNED_OUT" || event==="SIGNED_IN" && s?.user.id!==account?.id) cloudUI(s?.user);
         });
@@ -601,21 +764,25 @@
         const {external} = await settings.json();
         for (const id of ["google","azure","apple"]) $(id).hidden = !external[id];
         $("email-login").hidden = !external.email;
-        $("cloud-status").textContent = error ? "Sign-in failed. Try again in this tab." : "";
+        $("or").hidden = !external.email || !(external.google || external.azure || external.apple);
+        $("login-status").textContent = error ? "Sign-in failed. Try again in this tab." : "";
       } catch {
-        $("cloud-status").textContent = "Account service unavailable. Reload to retry or continue locally.";
+        if ($("app").hidden && $("signin").hidden && $("setup").hidden) screen("welcome");
+        $("login-status").textContent = "Account service unavailable. Reload to retry or continue locally.";
       }
     }
     function cloudAction(id,action) {
       $(id).onclick = async () => {
-        const status = $("cloud-status");
+        if (busy) return;
+        busy=true;
+        const status = !$("signin").hidden ? $("login-status") : !$("setup").hidden ? $("setup-error") : $("cloud-status");
         status.textContent = "Working…";
-        $("home").inert = selectScreen.inert = true;
+        $("cloud").inert = $("signin").inert = $("home").inert = selectScreen.inert = true;
         try { status.textContent = await action(); }
         catch (e) {
           status.textContent = e instanceof SyncError ? e.message :
             "Could not finish. Check your connection and sign-in, then retry. Local history is available.";
-        } finally { $("home").inert = selectScreen.inert = false; }
+        } finally { busy=false; $("cloud").inert = $("signin").inert = $("home").inert = selectScreen.inert = false; }
       };
     }
     class SyncError extends Error {}
@@ -629,7 +796,7 @@
         return "Opening sign-in…";
       });
     }
-    $("guest").onclick = ()=>$("cloud").open = false;
+
     cloudAction("send-code",async()=>{
       const email = $("email").value.trim();
       if (!email || !$("email").validity.valid) return "Enter a valid email address.";
@@ -650,6 +817,10 @@
       cloudUI(null);
       return "Signed out. Local copies remain on this device.";
     });
+    if (!location.search.includes("code=") && !location.search.includes("error")) {
+      try { if (!localStorage.getItem("workout-auth-v1") && !sessionStorage.getItem("workout-auth-v1")) screen("welcome"); }
+      catch { screen("welcome"); }
+    }
     initAuth();
     function canonical(x) {
       if (Array.isArray(x)) return x.map(canonical);
@@ -657,7 +828,63 @@
       return x;
     }
     const serial = x=>JSON.stringify(canonical(x));
+    const pendingPrefix = prefix+"pending.";
+    async function readHistory(uid,body) {
+      const {data:{session:auth}} = await client.auth.getSession();
+      if (!auth || auth.user.id!==uid || account?.id!==uid) throw new SyncError("Please sign in again.");
+      const response = await fetch(cloudUrl+"/rest/v1/rpc/workout_sync",{
+        method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+auth.access_token,"Content-Type":"application/json"},
+        body:JSON.stringify(body),signal:AbortSignal.timeout(20000)
+      });
+      if (!response.ok) throw new SyncError("Sync failed. Check your connection and try syncing again.");
+      const result=await response.json();
+      if (account?.id!==uid || !Array.isArray(result.entries) || !result.entries.every(validWorkout)) throw new SyncError("Unable to verify cloud history.");
+      return result;
+    }
+    let queue=Promise.resolve();
+    function backgroundSync(finished) {
+      if (!account || !activeProfile) return;
+      const uid=account.id, profile=activeProfile;
+      if (finished) {
+        try { localStorage.setItem(pendingPrefix+finished.id,uid); }
+        catch { warnStorage(); }
+        $("cloud-status").textContent="Syncing workout…";
+      }
+      const current=()=>account?.id===uid && activeProfile===profile;
+      queue=queue.then(async()=>{
+        if (!current() || localStorage.getItem(linkPrefix+profile)!==uid) return;
+        for (let attempt=0;attempt<2;attempt++) {
+          const remote=await readHistory(uid,{});
+          if (!current()) return;
+          const byId=new Map(remote.entries.map(w=>[w.id,w]));
+          const pending=backupData().filter(w=>w.complete && (w.id===finished?.id || localStorage.getItem(pendingPrefix+w.id)===uid));
+          const additions=pending.filter(w=>!byId.has(w.id));
+          if (additions.length) {
+            try {
+              const saved=await readHistory(uid,{expected:remote.revision,payload:[...remote.entries,...additions]});
+              if (!current()) return;
+              for (const item of saved.entries) byId.set(item.id,item);
+            } catch (err) { if (!attempt) continue; throw err; }
+          }
+          let conflict=false;
+          for (const w of pending) {
+            if (serial(byId.get(w.id))===serial(w)) localStorage.removeItem(pendingPrefix+w.id);
+            else conflict=true;
+          }
+          // Download missing records without replacing local edits or partial workouts.
+          const count=addMissing(remote.entries,profile);
+          if (count && !$("logs").hidden && !session && !$("edit").open) showHistory(true);
+          $("cloud-status").textContent=conflict ? "Workouts differ. Use Sync now to review them." :
+            pending.length ? "Workout synced ✓" : count ? "History updated from your account." : "";
+          return;
+        }
+      }).catch(()=>{ if(current()) $("cloud-status").textContent="Sync pending. Reconnect or use Sync now from your avatar."; });
+      return queue;
+    }
+    window.addEventListener("online",()=>backgroundSync());
+    window.addEventListener("focus",()=>{if (!session && !busy && !$("app").hidden) backgroundSync();});
     cloudAction("sync",async()=>{
+      await queue;
       const profile = $("profile").value;
       const key = prefix+"link."+profile;
       const owner = localStorage.getItem(key);
@@ -667,16 +894,7 @@
       if (linked && [...workouts.values()].some(w=>w.profile===linkedName))
         return "Select "+linkedName+" in the profile menu. It is linked to this account.";
       const uid = account.id;
-      const rpc = async body=>{
-        const {data:{session:auth}} = await client.auth.getSession();
-        if (!auth || auth.user.id!==uid) throw new SyncError("Please sign in again.");
-        const response = await fetch(cloudUrl+"/rest/v1/rpc/workout_sync",{
-          method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+auth.access_token,"Content-Type":"application/json"},
-          body:JSON.stringify(body),signal:AbortSignal.timeout(20000)
-        });
-        if (!response.ok) throw new SyncError("Sync failed. Check your connection and try syncing again.");
-        return response.json();
-      };
+      const rpc = body=>readHistory(uid,body);
       const remote = await rpc({});
       if (!Array.isArray(remote.entries) || !remote.entries.every(validWorkout)) throw new SyncError("Invalid cloud backup. Sync stopped.");
       const local = backupData();
@@ -685,7 +903,7 @@
         const elsewhere = [...profiles].filter(name=>name!==profile && [...workouts.values()].some(w=>w.profile===name));
         return "Nothing to sync. "+profile+" and the cloud are empty. "+
           (elsewhere.length ? "Check the profile menu for your workouts. Profiles with history: "+elsewhere.join(", ")+"."
-            : "Use Sync now in the browser where History shows your workouts, then sync here again.");
+            : "Completed workouts will sync automatically.");
       }
       const transfer = local.length+" in "+profile+" on this device · "+remote.entries.length+" in the cloud";
       const change = linked ? "Switch the account link from the empty profile "+linkedName+" to "+profile+"? " : "";
@@ -718,9 +936,10 @@
         if (disk && serial(JSON.parse(disk))!==serial(workouts.get(w.id))) throw new SyncError("Another tab changed history. Reload and sync again.");
         localStorage.setItem(k,JSON.stringify(w));
         workouts.set(w.id,w);
+        localStorage.removeItem(pendingPrefix+w.id);
       }
       showHistory(true);
-      return "Synced "+profile+" · "+payload.length+(payload.length===1?" workout":" workouts")+" in the cloud. On your other device, sign in and tap Sync now.";
+      return "Synced "+profile+" · "+payload.length+(payload.length===1?" workout":" workouts")+" in the cloud. Completed workouts sync automatically.";
     });
 
 
@@ -883,16 +1102,21 @@
     }
 
     function finishWorkout() {
+      $("avatar").disabled=false;
       saveProgress(true);
       state.mode = "idle";
       stopTimer(); activeScreen.classList.add("hidden"); finishScreen.classList.remove("hidden");
       finishScreen.querySelector("h2").textContent = session.complete ? "Workout Complete 💪" : "Workout ended";
       finishMessage.textContent = session.name + " · " + session.sets.length + " sets logged · " + formatTime(session.duration);
       beep(660, 0.15); setTimeout(() => beep(880, 0.2), 180);
-      if (session.complete) popConfetti();
+      if (session.complete) {
+        popConfetti();
+        if (account && sessionOwner===account.id) backgroundSync(session);
+      }
     }
 
     function resetToSelect() {
+      $("avatar").disabled=false;
       session = null;
       $("home").hidden = false;
       showHistory(false);
@@ -903,7 +1127,12 @@
       const c = document.getElementById("confetti"); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height);
     }
 
+    let sessionOwner=null;
     function startWorkout(key) {
+      sessionOwner=account?.id;
+      $("cloud").hidden=true;
+      $("avatar").setAttribute("aria-expanded","false");
+      $("avatar").disabled=true;
       $("home").hidden = true;
       entryKey = "";
       session = { id:crypto.randomUUID(), profile:$("profile").value, name:WORKOUTS[key].name,
