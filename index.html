@@ -638,6 +638,7 @@
       parts.push(formatTime(set.seconds));
       return parts.join(" · ");
     }
+    let prefillSource = null;
     function renderEntry(ex) {
       const resting = state.mode === "resting";
       $("entry").hidden = resting;
@@ -653,13 +654,18 @@
       const unit = repUnit(ex);
       $("unit").textContent = unit === "reps" ? "Reps" : unit.replace("reps/", "Reps per ");
       $("count").hidden = !unit;
-      $("reps").value = unit ? (ex.reps.match(/^\d+/)?.[0] ?? "") : "";
-      $("weight").value = "";
-      const prior = records().find(w=>w !== session && w.sets.some(s=>s.name === ex.name));
-      const matches = prior?.sets.filter(s=>s.name === ex.name);
-      const prev = matches?.find(s=>s.number === state.setIndex+1) || matches?.at(-1);
-      $("previous").textContent = prev ? "Last workout · Set "+prev.number+" · "+performanceText(prev)
-        : "Stop & Log records your set. You can edit it during rest.";
+      // Use logged history so synced workouts, corrections and deletions all
+      // feed the same defaults. Never overwrite input on a timer re-render.
+      const matches = s=>s.name===ex.name && s.unit===unit;
+      const current = session.sets.findLast(matches);
+      const prior = current ? null : records().find(w=>w.id!==session.id && w.sets.some(matches));
+      prefillSource = current ?? prior?.sets.findLast(matches);
+      const planned = ex.reps.match(/^\d+/)?.[0] ?? "";
+      $("reps").value = unit ? (prefillSource ? prefillSource.reps ?? "" : planned) : "";
+      $("weight").value = prefillSource?.weight ?? "";
+      $("previous").textContent = prefillSource
+        ? (current ? "Last set" : "Last workout · Set "+prefillSource.number)+" · "+performanceText(prefillSource)
+        : "Stop & Log saves these values for your next set and workout.";
     }
     function editSet(workout,set) {
       editing = {workout,set};
@@ -678,7 +684,11 @@
       set.weight = optionalNumber("edit-weight");
       store("log."+workout.id,workout);
       $("edit").close();
-      if (session) renderEntry(currentExercise());
+      if (session) {
+        // Rest may have ended while the edit dialog was open.
+        if (state.mode==="idle" && prefillSource===set) entryKey="";
+        renderEntry(currentExercise());
+      }
       else showHistory(true,workout.id);
     };
     $("cancel").onclick = ()=>$("edit").close();
