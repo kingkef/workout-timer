@@ -350,7 +350,8 @@
       let selected = "Me";
       try {
         for (const key of Object.keys(localStorage)) {
-          if (!key.startsWith(prefix)) continue;
+          // Account links are plain text. Only these three record types contain JSON.
+          if (key !== prefix+"selected" && !key.startsWith(prefix+"profile.") && !key.startsWith(prefix+"log.")) continue;
           try {
             const value = JSON.parse(localStorage.getItem(key));
             if (key === prefix+"selected") selected = value;
@@ -359,7 +360,11 @@
               profiles.add(value.profile);
               workouts.set(value.id, value);
             }
-          } catch { warnStorage(); }
+          } catch (error) {
+            if (error instanceof SyntaxError) {
+              $("warning").textContent = "A saved workout or profile could not be read. Other records are still available.";
+            } else warnStorage();
+          }
         }
       } catch { warnStorage(); }
       for (const name of profiles) $("profile").add(new Option(name,name));
