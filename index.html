@@ -152,9 +152,75 @@
     #loading:not([hidden]) ~ .gate {display:none}
     #select-screen .card:last-child {padding:0;background:none;border:none}
     #select-screen .card:last-child>p {display:none}
+    .guide-link {display:flex;align-items:center;justify-content:space-between;color:#9ccaff;text-decoration:none;font-weight:600;font-size:15px;min-height:44px;margin-bottom:6px}
+    .guide-link:hover {text-decoration:underline}
+    #guide:not(:target), #guide:target ~ * {display:none!important}
+    body:has(#guide:target) {max-width:880px}
+    #guide {outline:none;padding-bottom:20px}
+    #guide h1 {text-align:left;font-size:clamp(26px,5vw,36px);margin:14px 0 8px;line-height:1.15}
+    #guide h2 {margin:28px 0 12px;font-size:21px}
+    #guide p {font-size:15px;color:#bccbe4;line-height:1.6;margin:10px 0 16px}
+    #guide table {width:100%;border-spacing:0;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;font-size:14px;text-align:left}
+    #guide th,#guide td {padding:14px 12px;vertical-align:top}
+    #guide thead {background:#203557;color:#c7dcff}
+    #guide tbody th {color:#9bcaff;width:19%}
+    #guide td {color:#c0cde1}
+    #guide strong {display:block;color:white;margin-bottom:4px}
+    #guide tr+tr>* {border-top:1px solid var(--border)}
+    #guide .moves {table-layout:fixed}
+    #guide .moves thead th:nth-child(2) {color:#92baff}
+    #guide .moves thead th:nth-child(3) {color:#d3baff}
+    #guide .moves thead th:nth-child(4) {color:#70e7d4}
+    @media(max-width:620px) {
+      #guide thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      #guide table,#guide tbody,#guide tr {display:block}
+      #guide tr {padding:14px}
+      #guide tr+tr {border-top:1px solid var(--border)}
+      #guide tbody th,#guide tbody td {display:block;width:100%;border:0;padding:3px 0}
+      #guide tbody th {font-size:16px;margin-bottom:4px}
+      #guide td[data-label]::before {content:attr(data-label);display:block;color:#9fb1ca;font-size:13px;font-weight:600;margin-top:6px}
+      #guide .moves td {display:grid;grid-template-columns:90px 1fr}
+      #guide .moves td::before {margin:0}
+    }
   </style>
 </head>
 <body>
+  <main id="guide" tabindex="-1">
+    <a class="guide-link" href="#workout-guide-link">← Back to app</a>
+    <h1>Workout targets &amp; movements</h1>
+    <p>All three strength days train the full body. Each combines leg work, pushing and pulling, with a different emphasis.</p>
+    <h2>Workout targets</h2>
+    <table aria-label="Workout targets">
+      <thead><tr><th scope="col">Workout</th><th scope="col">Primary emphasis</th><th scope="col">Main areas trained</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Workout A</th><td><strong>Full Body Strength</strong>Squats, horizontal pushing, vertical pulling and hip hinges</td><td data-label="Main areas trained">Quads, glutes, hamstrings, chest, back and core</td></tr>
+        <tr><th scope="row">Workout B</th><td><strong>Upper Body &amp; Arms Emphasis</strong>Overhead pressing, rows, pulldowns and direct arm work</td><td data-label="Main areas trained">Shoulders, back, biceps, triceps, quads, glutes and core</td></tr>
+        <tr><th scope="row">Workout C</th><td><strong>Posterior Chain &amp; Functional Strength</strong>Single-leg hinges, rows, squats, pushing and loaded carries</td><td data-label="Main areas trained">Glutes, hamstrings, back, grip, quads, chest, shoulders and core</td></tr>
+        <tr><th scope="row">Mobility Routine</th><td><strong>Mobility &amp; Active Recovery</strong>Shoulder control, upper-back mobility and hip range of motion</td><td data-label="Main areas trained">Shoulders, upper back, chest and hips</td></tr>
+        <tr><th scope="row">Zone 2</th><td><strong>Aerobic endurance</strong>Steady cardio on Tuesday and optionally Saturday</td><td data-label="Main areas trained">Heart and lungs, plus the muscles used for your activity</td></tr>
+      </tbody>
+    </table>
+    <h2>Exercise movement breakdown</h2>
+    <p>Read across each row to compare strength days. A dash means there’s no dedicated exercise for that movement.</p>
+    <table aria-label="Exercise movement breakdown" class="moves">
+      <thead><tr><th scope="col">Movement</th><th scope="col">Workout A</th><th scope="col">Workout B</th><th scope="col">Workout C</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Squat</th><td data-label="Workout A">Goblet Squat</td><td data-label="Workout B">Bulgarian Split Squat</td><td data-label="Workout C">Band Front Squat</td></tr>
+        <tr><th scope="row">Horizontal push</th><td data-label="Workout A">Weighted Push-Ups</td><td data-label="Workout B">—</td><td data-label="Workout C">Weighted Push-Ups</td></tr>
+        <tr><th scope="row">Vertical push</th><td data-label="Workout A">—</td><td data-label="Workout B">Standing OHP</td><td data-label="Workout C">—</td></tr>
+        <tr><th scope="row">Horizontal pull</th><td data-label="Workout A">Face Pull</td><td data-label="Workout B">1-Arm Row</td><td data-label="Workout C">Bent Row</td></tr>
+        <tr><th scope="row">Vertical pull</th><td data-label="Workout A">Pull-Ups</td><td data-label="Workout B">Band Lat Pulldown</td><td data-label="Workout C">—</td></tr>
+        <tr><th scope="row">Hip hinge</th><td data-label="Workout A">RDL</td><td data-label="Workout B">—</td><td data-label="Workout C">Single-leg RDL</td></tr>
+        <tr><th scope="row">Arm isolation</th><td data-label="Workout A">—</td><td data-label="Workout B">Curl and Pushdown</td><td data-label="Workout C">—</td></tr>
+        <tr><th scope="row">Shoulder accessory</th><td data-label="Workout A">Face Pull</td><td data-label="Workout B">—</td><td data-label="Workout C">Lateral Raise</td></tr>
+        <tr><th scope="row">Core</th><td data-label="Workout A">Ab Wheel</td><td data-label="Workout B">Hanging Knee Raise</td><td data-label="Workout C">Hanging Leg Raise</td></tr>
+        <tr><th scope="row">Loaded carry</th><td data-label="Workout A">—</td><td data-label="Workout B">—</td><td data-label="Workout C">Farmer Carry</td></tr>
+      </tbody>
+    </table>
+    <p><b>RDL</b> means Romanian deadlift. <b>OHP</b> means overhead press.</p>
+    <p>Face pulls appear twice because they train both horizontal pulling and the rear shoulders. Perform them once as listed in Workout A.</p>
+    <a class="guide-link" href="#workout-guide-link">← Back to app</a>
+  </main>
   <canvas id="confetti"></canvas>
   <p id="loading" role="status">Opening your workout…</p>
   <section id="welcome" class="gate" hidden>
@@ -273,6 +339,7 @@
     </div>
     <div class="card">
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; text-align: center;">Choose a workout to begin</p>
+      <a id="workout-guide-link" class="guide-link" href="#guide">Workout targets &amp; movements <span aria-hidden="true">→</span></a>
       <div class="workout-grid">
         <button class="workout-btn" data-workout="A"><strong>Workout A</strong> = Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
         <button class="workout-btn" data-workout="B"><strong>Workout B</strong> = Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
