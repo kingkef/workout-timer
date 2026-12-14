@@ -92,9 +92,7 @@
     #profile { margin:0 }
     .tools { display:flex; align-items:center; gap:10px; margin-bottom:10px }
     .action { color:#93c5fd; background:transparent; border:0; cursor:pointer; font:inherit; font-size:.9rem; font-weight:600; padding:10px 4px; white-space:nowrap }
-    .tabs { background:var(--card); padding:4px; border-radius:12px; gap:4px }
-    .tabs button { flex:1; border-radius:9px }
-    .tabs [aria-pressed=true] { background:#29466e; color:white }
+
     summary { cursor:pointer; font-weight:600 }
     summary .note { display:block; margin:4px 0 0 }
     .log-row { display:flex; gap:8px; justify-content:space-between; align-items:center; border-top:1px solid var(--border); font-size:.88rem; padding:4px 0 }
@@ -191,6 +189,45 @@
     #remove-confirm {background:#bc3144;color:white}
     #remove-error {color:#ffabab!important}
     #remove-error:empty {display:none}
+    body:has(#app:not([hidden])) {max-width:800px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+    html {scroll-padding-bottom:95px}
+    #dock {position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,768px);z-index:10;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(8px + env(safe-area-inset-bottom));background:#151f33fa;border:1px solid #32415d;border-bottom:none;border-radius:21px 21px 0 0;box-shadow:0 -8px 32px #05091a55}
+    #dock button {display:grid;justify-items:center;gap:5px;color:#b9c6dc;background:none;border:0;padding:9px 0 6px;cursor:pointer;font-size:clamp(11px,3vw,14px);font-weight:500}
+    #dock svg {width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+    #dock button[aria-current] {color:#bca6ff;font-weight:700}
+    #dock button[aria-current] svg {filter:drop-shadow(0 0 7px #9166ff99)}
+    #dock button:not([aria-current]):hover {color:white}
+    #cloud h2,#home section h2 {font-size:25px;letter-spacing:-.035em;margin:16px 0}
+    #cloud .card,#progress .card,#records .card {padding:18px;border-radius:18px}
+    #cloud h3,#home h3 {font-size:17px;letter-spacing:-.02em}
+    .identity {display:flex;align-items:center;gap:14px;overflow-wrap:anywhere;margin-bottom:18px}
+    #portrait {flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-content:center;background:#384978;color:white;font-size:22px;font-weight:700;background-size:cover}
+    #account-name {font-size:14px;color:#b7c7df;margin-top:3px}
+    #preferences label {display:block;color:#c6d3e7;font-size:14px;min-width:0}
+    #preferences input {width:100%;border:1px solid #3b4965;color:white;background:#0c1527;border-radius:10px;margin:6px 0 12px;padding:12px;font-size:16px}
+    #preferences .pair {margin-bottom:2px}
+    #preferences button {border-radius:12px;background:linear-gradient(105deg,#3068e9,#6750d5);min-height:46px}
+    #preferences button:disabled {opacity:.6}
+    #cloud .tools {flex-wrap:wrap;gap:4px 12px}
+    #profile {flex:1}
+    #saved:not(:empty) {margin-top:10px;color:#cbd9ff}
+    #sync-row,.danger-zone {border-bottom:1px solid var(--border);margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .danger-zone {border:none;border-top:1px solid var(--border);display:block}
+    #cloud .note {margin:0;font-size:13px}
+    .stats {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+    .stats div {background:#1c2a46;padding:14px 6px;border-radius:14px;text-align:center;font-size:12px;color:#bfcee4}
+    .stats strong {display:block;color:white;font-size:24px;font-variant-numeric:tabular-nums}
+    .weeks {display:flex;gap:6px;margin:18px 0 4px;text-align:center;align-items:end;justify-content:space-between}
+    .weeks div {flex:1;min-width:0;font-size:11px;color:#bcd0ee}
+    .weeks i {display:block;background:linear-gradient(#b7a0ff,#6859e8);margin:4px auto;width:70%;max-width:40px;border-radius:6px 6px 2px 2px}
+    .score {display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+    .score:last-child {border:none;padding-bottom:0}
+    .score b {color:#cabaff;text-align:right}
+    .score small {display:block;color:#aabbd7;margin-top:3px}
+    #records h3 {color:#a7caff}
+    #portrait img {width:56px;height:56px;border-radius:50%;object-fit:cover}
+    #progress>.note {margin:0 0 16px}
+    #preferences input {scroll-margin-bottom:100px}
   </style>
 </head>
 <body>
@@ -291,38 +328,60 @@
   <div id="app" hidden>
     <header>
       <div><small>KINGKEF'S</small><h1>Full Body Workout</h1></div>
-      <button id="avatar" aria-label="Account and profile" aria-expanded="false"><span id="initial"></span><img hidden id="photo" alt="" referrerpolicy="no-referrer"></button>
+      <button id="avatar" aria-label="Account and profile"><span id="initial"></span><img hidden id="photo" alt="" referrerpolicy="no-referrer"></button>
     </header>
-    <section id="cloud" class="card" hidden>
-      <div class="tools">
-        <select id="profile" aria-label="Local profile"></select>
-        <button class="action" id="add-profile">＋ Profile</button>
-      </div>
-      <div id="connected" hidden>
-        <p id="account-name" style="overflow-wrap:anywhere"></p>
-        <div class="tools"><button class="action" id="sync">Sync now</button><button class="action" id="signout">Sign out</button></div>
-        <button class="danger-link" id="delete-account">Delete account</button>
-      </div>
-      <button class="action" id="login">Sign in to sync</button>
-      <p class="note">This browser keeps local profiles and history after sign-out. Anyone using it can see them.</p>
-    </section>
     <p id="cloud-status" role="status"></p>
-  <section id="home">
-    <h2 id="greeting"></h2>
-    <nav class="tools tabs" aria-label="Training">
-      <button class="action" id="routines" aria-pressed="true">Workouts</button>
-      <button class="action" id="history" aria-pressed="false">History</button>
-    </nav>
-
-    <div id="backups" hidden>
-      <div class="tools">
-        <button class="action" id="export">Download backup</button>
-        <button class="action" id="restore">Restore backup</button>
-        <input hidden type="file" id="backup-file" accept=".json,application/json">
+    <section id="cloud" hidden>
+      <h2>Settings</h2>
+      <div class="card">
+        <div class="identity"><div id="portrait"></div><div><h3 id="profile-title"></h3><p id="account-name"></p></div></div>
+        <div class="tools">
+          <select id="profile" aria-label="Local profile"></select>
+          <button class="action" id="add-profile">＋ Profile</button>
+        </div>
+        <form id="preferences">
+          <label>Display name<input id="display-name" maxlength="40" required autocomplete="nickname"></label>
+          <div class="pair">
+            <label>First name<input id="first-name" maxlength="60" autocomplete="given-name"></label>
+            <label>Last name<input id="last-name" maxlength="60" autocomplete="family-name"></label>
+          </div>
+          <button id="save-profile" class="primary">Save changes</button>
+          <p role="status" id="saved"></p>
+        </form>
+        <button class="action" id="login">Sign in to sync</button>
       </div>
-    </div>
-    <section id="logs" hidden></section>
-  </section>
+      <div class="card" id="backups">
+        <h3>Workout data</h3>
+        <div id="sync-row"><p class="note">Completed workouts sync automatically.</p><button class="action" id="sync">Sync now</button></div>
+        <div class="tools">
+          <button class="action" id="export">Download backup</button>
+          <button class="action" id="restore">Restore backup</button>
+          <input hidden type="file" id="backup-file" accept=".json,application/json">
+        </div>
+        <p class="note">Local copies stay in this browser after sign-out. Anyone using it can view them.</p>
+      </div>
+      <div id="connected" class="card">
+        <h3>Account</h3>
+        <button class="action" id="signout">Sign out</button>
+        <div class="danger-zone">
+          <button class="danger-link" id="delete-account">Delete account</button>
+          <p class="note">Permanently removes this workout account and its cloud history. Your Google account stays intact.</p>
+        </div>
+      </div>
+    </section>
+    <section id="home">
+      <h2 id="greeting"></h2>
+      <nav id="dock" aria-label="Main navigation">
+        <button id="routines" data-page="workout"><svg viewBox="0 0 24 24"><path d="M2 10v4m20-4v4M8 12h8"/><rect x="4" y="5" width="4" height="14" rx="1"/><rect x="16" y="5" width="4" height="14" rx="1"/></svg>Workout</button>
+        <button id="history" data-page="history"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>History</button>
+        <button data-page="progress"><svg viewBox="0 0 24 24"><path d="M3 13l6-6 4 4 8-8m-5 0h5v5M4 21v-4m5 4v-8m5 8v-6m5 6V11"/></svg>Progress</button>
+        <button data-page="records"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-4 1h8"/></svg>Records</button>
+        <button data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.5 2.3 1.3 2.5-.7 2 3.6-1.8 1.9v2.8l1.8 1.9-2 3.6-2.5-.7-2.3 1.3L14 22h-4l-.6-2.5-2.3-1.3-2.5.7-2-3.6 1.8-1.9v-2.8L2.6 8.7l2-3.6 2.5.7 2.3-1.3Z"/></svg>Settings</button>
+      </nav>
+      <section id="logs" hidden></section>
+      <section id="progress" hidden></section>
+      <section id="records" hidden></section>
+    </section>
   <dialog id="remove" class="card" aria-labelledby="remove-title" aria-describedby="remove-description">
     <form id="remove-form">
       <h2 id="remove-title"></h2>
@@ -612,15 +671,109 @@
       parent.append(el);
       return el;
     }
-    function showHistory(open, expand) {
-      $("history").setAttribute("aria-pressed",String(open));
-      $("routines").setAttribute("aria-pressed",String(!open));
-      selectScreen.classList.toggle("hidden",open);
-      const list = $("logs");
-      $("backups").hidden = !open;
-      list.hidden = !open;
-      list.replaceChildren();
-      if (!open) return;
+    const links = [...document.querySelectorAll("#dock button")];
+    const route = ()=>links.find(b=>"#"+b.dataset.page===location.hash)?.dataset.page || "workout";
+    function navigate(page, expand, push=false) {
+      if (session) return;
+      if (push && route()!==page) history.pushState(null,"","#"+page);
+      for (const b of links) {
+        if (b.dataset.page===page) b.setAttribute("aria-current","page");
+        else b.removeAttribute("aria-current");
+      }
+      selectScreen.classList.toggle("hidden",page!=="workout");
+      $("greeting").hidden=page!=="workout";
+      $("logs").hidden=page!=="history";
+      $("progress").hidden=page!=="progress";
+      $("records").hidden=page!=="records";
+      if (page==="settings" && $("cloud").hidden) fillSettings();
+      $("cloud").hidden=page!=="settings";
+      refreshViews(expand);
+      window.scrollTo(0,0);
+    }
+    for (const b of links) b.onclick=()=>navigate(b.dataset.page,null,true);
+    window.addEventListener("popstate",()=>{
+      if (!$("app").hidden && !session && location.hash!=="#guide") navigate(route());
+    });
+    function refreshViews(expand) {
+      if (!$("logs").hidden) renderHistory(expand);
+      if (!$("progress").hidden) renderProgress();
+      if (!$("records").hidden) renderRecords();
+    }
+    function showHistory(open,expand) {
+      navigate(open?"history":"workout",expand,open);
+    }
+    function heading(id,title) {
+      const view=$(id);
+      view.replaceChildren();
+      append(view,"h2","",title);
+      return view;
+    }
+    function renderProgress() {
+      const view=heading("progress","Progress"), items=records();
+      if (!items.length) return append(view,"p","card","Log your first set to see your weekly activity.");
+      const stats=append(view,"div","stats","");
+      const totals=[
+        ["Completed",items.filter(w=>w.complete).length],
+        ["Sets logged",items.reduce((n,w)=>n+w.sets.length,0)],
+        ["Minutes",Math.round(items.reduce((n,w)=>n+w.duration,0)/60)]
+      ];
+      for (const [label,value] of totals) {
+        const box=append(stats,"div","","");
+        append(box,"strong","",value);
+        box.append(label);
+      }
+      append(view,"p","note","All time · Sets and minutes include partial workouts.");
+      const card=append(view,"div","card","");
+      append(card,"h3","","Workouts per week");
+      append(card,"p","note","Weeks start Monday · Includes partial workouts");
+      const chart=append(card,"div","weeks","");
+      const monday=new Date();
+      monday.setHours(0,0,0,0);
+      monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+      const days=Array.from({length:9},(_,i)=>{
+        const d=new Date(monday);
+        d.setDate(d.getDate()+7*(i-7));
+        return d;
+      });
+      const counts=days.slice(0,8).map((d,i)=>items.filter(w=>w.started>=d && w.started<days[i+1]).length);
+      counts.forEach((n,i)=>{
+        const bar=append(chart,"div","",n);
+        append(bar,"i","","").style.height=(3+100*n/Math.max(1,...counts))+"px";
+        bar.append(i===7?"Now":(days[i].getMonth()+1)+"/"+days[i].getDate());
+      });
+      const breakdown=append(view,"div","card","");
+      append(breakdown,"h3","","By routine");
+      const groups=new Map();
+      for (const w of items) groups.set(w.name,(groups.get(w.name)||0)+1);
+      for (const [name,n] of groups) append(append(breakdown,"div","score",name),"b","",n);
+    }
+    function renderRecords() {
+      const view=heading("records","Personal records"), best=new Map();
+      for (const w of records()) for (const s of w.sets) {
+        function consider(metric,value,label) {
+          if (!(value>0)) return;
+          if (!best.has(s.name)) best.set(s.name,new Map());
+          const group=best.get(s.name);
+          if (!group.has(metric) || group.get(metric).value<value)
+            group.set(metric,{value,label,date:new Date(w.started).toLocaleDateString()});
+        }
+        consider("Heaviest set",s.weight,s.weight+" lb");
+        if (s.unit) consider("Most "+s.unit,s.reps,s.reps+" "+s.unit);
+        else consider("Longest set",s.seconds,formatTime(s.seconds));
+      }
+      if (!best.size) return append(view,"p","card","Log reps, weight or a timed exercise to set your first record.");
+      for (const [name,group] of best) {
+        const card=append(view,"div","card","");
+        append(card,"h3","",name);
+        for (const [metric,r] of group) {
+          const row=append(card,"div","score","");
+          append(append(row,"span","",metric),"small","",r.date);
+          append(row,"b","",r.label);
+        }
+      }
+    }
+    function renderHistory(expand) {
+      const list=heading("logs","Workout history");
       const items = records();
       if (!items.length) append(list,"p","card","No sets logged yet. Start a workout and tap Stop & Log to record your first set.");
       for (const w of items) {
@@ -641,8 +794,6 @@
         append(card,"button","danger-link","Delete workout").onclick = ()=>askRemoval(w,date);
       }
     }
-    $("history").onclick = ()=>showHistory(true);
-    $("routines").onclick = ()=>showHistory(false);
     $("review").onclick = ()=>{
       const id = session.id;
       resetToSelect();
@@ -651,7 +802,8 @@
     $("profile").onchange = ()=>{
       $("cloud-status").textContent = "";
       store("selected",$("profile").value);
-      showHistory(!$("logs").hidden);
+      activeProfile=$("profile").value;
+      fillSettings();
     };
     $("add-profile").onclick = ()=>{
       const name = prompt("New local profile name")?.trim();
@@ -728,14 +880,52 @@
       $("loading").hidden=true;
       for (const id of ["welcome","signin","setup","app"]) $(id).hidden = id!==page;
       $("cloud").hidden = true;
-      $("avatar").setAttribute("aria-expanded","false");
       window.scrollTo(0,0);
     }
-    $("begin").onclick = $("login").onclick = ()=>screen("signin");
+    $("begin").onclick = $("login").onclick = ()=>{
+      if (route()==="settings") history.replaceState(null,"",location.pathname);
+      screen("signin");
+    };
     $("go-back").onclick = ()=>screen("welcome");
-    $("avatar").onclick = ()=>{
-      $("cloud").hidden = !$("cloud").hidden;
-      $("avatar").setAttribute("aria-expanded",String(!$("cloud").hidden));
+    $("avatar").onclick=()=>navigate("settings",null,true);
+    function fillSettings() {
+      let m=account?.user_metadata || {};
+      if (!account) {
+        try { m=JSON.parse(localStorage.getItem(prefix+"prefs."+activeProfile)) || {}; }
+        catch { warnStorage(); }
+      }
+      const full=String(m.full_name || m.name || "").trim().split(/\s+/);
+      const first=m.workout_first ?? m.given_name ?? full[0];
+      const display=m.workout_display || first || (activeProfile==="Me" && account ? account.email?.split("@")[0] : activeProfile) || "Me";
+      $("display-name").value=String(display).slice(0,40);
+      $("first-name").value=first;
+      $("last-name").value=m.workout_last ?? m.family_name ?? full.slice(1).join(" ");
+      $("profile-title").textContent=display;
+      $("initial").textContent=String(display)[0].toUpperCase();
+      $("portrait").textContent=String(display)[0].toUpperCase();
+      if (!$("photo").hidden) $("portrait").replaceChildren($("photo").cloneNode());
+      $("portrait").firstElementChild?.removeAttribute("id");
+      $("greeting").textContent=account || m.workout_display || activeProfile!=="Me" ? "Welcome back, "+display+"!" : "Choose your workout";
+      $("saved").textContent="";
+    }
+    $("preferences").onsubmit=async e=>{
+      e.preventDefault();
+      const fields={workout_display:$("display-name").value.trim(),workout_first:$("first-name").value.trim(),workout_last:$("last-name").value.trim()};
+      if (!fields.workout_display) return $("saved").textContent="Enter a display name.";
+      const uid=account?.id, profile=activeProfile;
+      $("save-profile").disabled=true;
+      $("saved").textContent="Saving…";
+      try {
+        if (uid) {
+          const {data,error}=await client.auth.updateUser({data:fields});
+          if (error || data.user.id!==uid) throw Error();
+          if (account?.id!==uid || activeProfile!==profile) return;
+          account=data.user;
+        } else localStorage.setItem(prefix+"prefs."+profile,JSON.stringify(fields));
+        fillSettings();
+        $("saved").textContent=uid?"Profile saved.":"Profile saved on this device.";
+      } catch { $("saved").textContent="Could not save your changes. Please try again."; }
+      finally { $("save-profile").disabled=false; }
     };
     function avatar(user) {
       const photo = $("photo");
@@ -753,19 +943,17 @@
       activeProfile = profile;
       $("profile").value = profile;
       $("profile").closest(".tools").hidden = !!account;
-      $("avatar").title = account ? "Account and sync" : "Guest profiles and sign-in";
+      $("avatar").title = "Settings";
       $("connected").hidden = !account;
       $("login").hidden = !!account;
       $("account-name").textContent = account?.email || "";
-      const meta=account?.user_metadata || {};
-      const personal=[meta.given_name,meta.full_name,meta.name].find(v=>typeof v==="string" && v.trim());
-      const first=personal?.trim().split(/\s+/)[0];
-      const display=first || (profile==="Me" ? account?.email?.split("@")[0] : profile);
-      $("greeting").textContent = account ? "Welcome back, "+(display || "there")+"!" : "Choose your workout";
+      $("sync-row").hidden=!account;
       $("cloud-status").textContent = "";
       avatar(account);
+      fillSettings();
       resetToSelect();
       screen("app");
+      navigate(route());
       if (account) backgroundSync();
     }
     function bindProfile(name,user) {
@@ -785,6 +973,7 @@
       if (!user) {
         if (session) resetToSelect();
         activeProfile = "";
+        if (route()!=="workout") history.replaceState(null,"",location.pathname);
         avatar(null);
         showHistory(false);
         screen("welcome");
@@ -941,7 +1130,7 @@
         forgetWorkout(id);
         changed=true;
       }
-      if (changed && !$("logs").hidden && !session) showHistory(true);
+      if (changed && !session) refreshViews();
     }
     let removal=null;
     function askRemoval(workout,date) {
@@ -1000,6 +1189,7 @@
           for (const w of [...workouts.values()]) if (w.profile===profile) forgetWorkout(w.id);
           localStorage.removeItem(linkPrefix+profile);
           localStorage.removeItem(prefix+"profile."+profile);
+          localStorage.removeItem(prefix+"prefs."+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
             profiles.delete(profile);
@@ -1064,7 +1254,7 @@
           }
           // Download missing records without replacing local edits or partial workouts.
           const count=addMissing(remote.entries,profile);
-          if (count && !$("logs").hidden && !session && !$("edit").open) showHistory(true);
+          if (count && !session && !$("edit").open) refreshViews();
           $("cloud-status").textContent=conflict ? "Workouts differ. Use Sync now to review them." :
             pending.length ? "Workout synced ✓" : count ? "History updated from your account." : "";
           return;
@@ -1131,7 +1321,6 @@
         workouts.set(w.id,w);
         localStorage.removeItem(pendingPrefix+w.id);
       }
-      showHistory(true);
       return "Synced "+profile+" · "+payload.length+(payload.length===1?" workout":" workouts")+" in the cloud. Completed workouts sync automatically.";
     });
 
@@ -1295,7 +1484,6 @@
     }
 
     function finishWorkout() {
-      $("avatar").disabled=false;
       saveProgress(true);
       state.mode = "idle";
       stopTimer(); activeScreen.classList.add("hidden"); finishScreen.classList.remove("hidden");
@@ -1324,7 +1512,6 @@
     function startWorkout(key) {
       sessionOwner=account?.id;
       $("cloud").hidden=true;
-      $("avatar").setAttribute("aria-expanded","false");
       $("avatar").disabled=true;
       $("home").hidden = true;
       entryKey = "";
