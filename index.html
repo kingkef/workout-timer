@@ -27,6 +27,8 @@
     .workout-grid { display: grid; gap: 10px; }
     .workout-btn { background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 18px 16px; color: var(--text); font-size: 1.05rem; font-weight: 600; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
     .workout-btn:hover, .workout-btn:focus { border-color: var(--accent); background: #1e2a3d; }
+    .workout-btn { font-weight: 400; }
+    .workout-btn strong { font-weight: 700; }
     .workout-btn span { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-top: 4px; }
     .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
     .back-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
@@ -272,10 +274,10 @@
     <div class="card">
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; text-align: center;">Choose a workout to begin</p>
       <div class="workout-grid">
-        <button class="workout-btn" data-workout="A">Workout A - Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
-        <button class="workout-btn" data-workout="B">Workout B - Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
-        <button class="workout-btn" data-workout="C">Workout C - Posterior Chain &amp; Functional Strength<span>Band Front Squat • Push-Ups • Bent Row • SL RDL • Lateral Raise • Farmer • Leg Raise</span></button>
-        <button class="workout-btn" data-workout="M">Mobility Routine - Mobility &amp; Active Recovery<span>Bike • Wall Slides • Pull-Aparts • Face Pulls • Ext Rot • Stretches • Dead Hang</span></button>
+        <button class="workout-btn" data-workout="A"><strong>Workout A</strong> = Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
+        <button class="workout-btn" data-workout="B"><strong>Workout B</strong> = Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
+        <button class="workout-btn" data-workout="C"><strong>Workout C</strong> = Posterior Chain &amp; Functional Strength<span>Band Front Squat • Push-Ups • Bent Row • SL RDL • Lateral Raise • Farmer • Leg Raise</span></button>
+        <button class="workout-btn" data-workout="M"><strong>Mobility Routine</strong> = Mobility &amp; Active Recovery<span>Bike • Wall Slides • Pull-Aparts • Face Pulls • Ext Rot • Stretches • Dead Hang</span></button>
       </div>
     </div>
   </div>
