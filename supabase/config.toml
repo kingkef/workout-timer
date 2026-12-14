@@ -1,0 +1,3 @@
+[functions.delete-workout-account]
+# The handler verifies the bearer token with Supabase Auth before deletion.
+verify_jwt = false

@@ -182,6 +182,15 @@
       #guide .moves td {display:grid;grid-template-columns:90px 1fr}
       #guide .moves td::before {margin:0}
     }
+    .danger-link {background:none;color:#ffabab;border:0;font:inherit;font-weight:600;font-size:14px;padding:12px 0;cursor:pointer}
+    #remove {margin:auto;width:min(92%,410px);color:var(--text);padding:22px}
+    #remove::backdrop {background:#030914cc}
+    #remove p {overflow-wrap:anywhere;margin:12px 0;color:#c5d2e8}
+    #remove input {width:100%;font-size:16px;background:#0a1020;color:white;border:1px solid #536783;border-radius:8px;padding:12px;margin-top:6px}
+    #remove .pair {margin:18px 0 0}
+    #remove-confirm {background:#bc3144;color:white}
+    #remove-error {color:#ffabab!important}
+    #remove-error:empty {display:none}
   </style>
 </head>
 <body>
@@ -292,6 +301,7 @@
       <div id="connected" hidden>
         <p id="account-name" style="overflow-wrap:anywhere"></p>
         <div class="tools"><button class="action" id="sync">Sync now</button><button class="action" id="signout">Sign out</button></div>
+        <button class="danger-link" id="delete-account">Delete account</button>
       </div>
       <button class="action" id="login">Sign in to sync</button>
       <p class="note">This browser keeps local profiles and history after sign-out. Anyone using it can see them.</p>
@@ -313,6 +323,15 @@
     </div>
     <section id="logs" hidden></section>
   </section>
+  <dialog id="remove" class="card" aria-labelledby="remove-title" aria-describedby="remove-description">
+    <form id="remove-form">
+      <h2 id="remove-title"></h2>
+      <p id="remove-description"></p>
+      <label id="remove-check">Type DELETE to confirm<input autocomplete="off" id="remove-text"></label>
+      <p id="remove-error" role="alert"></p>
+      <div class="pair"><button type="button" class="btn btn-ghost" id="remove-cancel" autofocus>Cancel</button><button class="btn" id="remove-confirm">Delete</button></div>
+    </form>
+  </dialog>
   <dialog id="edit" class="card">
     <form id="edit-form">
       <h3 id="edit-title"></h3>
@@ -619,6 +638,7 @@
           append(row,"span","","Set "+set.number+" · "+performanceText(set));
           append(row,"button","action","Edit").onclick = ()=>editSet(w,set);
         }
+        append(card,"button","danger-link","Delete workout").onclick = ()=>askRemoval(w,date);
       }
     }
     $("history").onclick = ()=>showHistory(true);
@@ -737,7 +757,11 @@
       $("connected").hidden = !account;
       $("login").hidden = !!account;
       $("account-name").textContent = account?.email || "";
-      $("greeting").textContent = account ? (profile==="Me" ? "Welcome back" : "Welcome back, "+profile) : "Choose your workout";
+      const meta=account?.user_metadata || {};
+      const personal=[meta.given_name,meta.full_name,meta.name].find(v=>typeof v==="string" && v.trim());
+      const first=personal?.trim().split(/\s+/)[0];
+      const display=first || (profile==="Me" ? account?.email?.split("@")[0] : profile);
+      $("greeting").textContent = account ? "Welcome back, "+(display || "there")+"!" : "Choose your workout";
       $("cloud-status").textContent = "";
       avatar(account);
       resetToSelect();
@@ -904,6 +928,96 @@
       return x;
     }
     const serial = x=>JSON.stringify(canonical(x));
+    function forgetWorkout(id) {
+      localStorage.removeItem(prefix+"log."+id);
+      localStorage.removeItem(pendingPrefix+id);
+      workouts.delete(id);
+    }
+    function applyDeletions(remote,profile) {
+      let changed=false;
+      for (const id of Object.keys(remote.deleted || {})) {
+        if (workouts.get(id)?.profile!==profile) continue;
+        if ($("edit").open && editing?.workout.id===id) $("edit").close();
+        forgetWorkout(id);
+        changed=true;
+      }
+      if (changed && !$("logs").hidden && !session) showHistory(true);
+    }
+    let removal=null;
+    function askRemoval(workout,date) {
+      if (busy) return;
+      const profile=$("profile").value;
+      const uid=account?.id;
+      const linked=localStorage.getItem(linkPrefix+profile);
+      if (workout && linked && linked!==uid) {
+        $("cloud-status").textContent="Sign in to the linked account to delete this workout.";
+        return;
+      }
+      removal={workout,profile,uid};
+      $("remove-title").textContent=workout?"Delete workout?":"Delete workout account?";
+      $("remove-description").textContent=workout ?
+        workout.name+" · "+date+". Remove all "+workout.sets.length+" logged sets "+(uid?"from this device and your cloud history? Other devices will update when they sync.":"from this browser?")+" This cannot be undone." :
+        "Permanently delete "+account.email+" from this app, including cloud history and this profile on this device. Your Google account stays intact. Backups and local copies on other devices may remain.";
+      $("remove-check").hidden=!!workout;
+      $("remove-text").value="";
+      $("remove-error").textContent="";
+      $("remove-confirm").disabled=!workout;
+      $("remove").showModal();
+    }
+    $("delete-account").onclick=()=>askRemoval(null);
+    $("remove-cancel").onclick=()=>$("remove").close();
+    $("remove-text").oninput=()=>{ $("remove-confirm").disabled=$("remove-text").value!=="DELETE"; };
+    $("remove").oncancel=e=>{if (busy) e.preventDefault();};
+    $("remove-form").onsubmit=async e=>{
+      e.preventDefault();
+      const {workout,profile,uid}=removal;
+      if (busy || !workout && $("remove-text").value!=="DELETE") return;
+      busy=true;
+      $("remove-confirm").disabled=$("remove-cancel").disabled=$("remove-text").disabled=true;
+      let removed=false;
+      try {
+        await queue;
+        if (account?.id!==uid || $("profile").value!==profile) throw Error();
+        if (uid) {
+          const {data:{session:auth}}=await client.auth.getSession();
+          if (!auth || auth.user.id!==uid || localStorage.getItem(linkPrefix+profile)!==uid) throw Error();
+          const path=workout?"/rest/v1/rpc/remove_workout":"/functions/v1/delete-workout-account";
+          const body=workout?{workout_id:workout.id}:{account:uid,confirm:"DELETE"};
+          const response=await fetch(cloudUrl+path,{
+            method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+auth.access_token,"Content-Type":"application/json"},
+            body:JSON.stringify(body),signal:AbortSignal.timeout(25000)
+          });
+          if (!response.ok) throw Error();
+          const result=await response.json();
+          if (workout ? result!==true : result?.deleted!==true) throw Error();
+          removed=true;
+        } else if (!workout || localStorage.getItem(linkPrefix+profile)) throw Error();
+        if (workout) {
+          forgetWorkout(workout.id);
+          showHistory(true);
+          $("cloud-status").textContent="Workout deleted.";
+        } else {
+          for (const w of [...workouts.values()]) if (w.profile===profile) forgetWorkout(w.id);
+          localStorage.removeItem(linkPrefix+profile);
+          localStorage.removeItem(prefix+"profile."+profile);
+          if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
+          if (profile!=="Me") {
+            profiles.delete(profile);
+            for (const opt of [...$("profile").options]) if (opt.value===profile) opt.remove();
+          }
+          try { await client.auth.signOut({scope:"local"}); } catch {}
+          localStorage.removeItem("workout-auth-v1");
+          cloudUI(null);
+          $("warning").textContent="Your workout account was deleted.";
+        }
+        $("remove").close();
+      } catch {
+        $("remove-error").textContent=removed?"Cloud deletion succeeded. Local cleanup failed. Check browser storage.":"Deletion could not be confirmed. Check your connection and sign-in, then retry.";
+      } finally {
+        busy=false;
+        $("remove-confirm").disabled=$("remove-cancel").disabled=$("remove-text").disabled=false;
+      }
+    };
     const pendingPrefix = prefix+"pending.";
     async function readHistory(uid,body) {
       const {data:{session:auth}} = await client.auth.getSession();
@@ -919,7 +1033,7 @@
     }
     let queue=Promise.resolve();
     function backgroundSync(finished) {
-      if (!account || !activeProfile) return;
+      if (!account || !activeProfile || $("remove").open) return;
       const uid=account.id, profile=activeProfile;
       if (finished) {
         try { localStorage.setItem(pendingPrefix+finished.id,uid); }
@@ -932,6 +1046,7 @@
         for (let attempt=0;attempt<2;attempt++) {
           const remote=await readHistory(uid,{});
           if (!current()) return;
+          applyDeletions(remote,profile);
           const byId=new Map(remote.entries.map(w=>[w.id,w]));
           const pending=backupData().filter(w=>w.complete && (w.id===finished?.id || localStorage.getItem(pendingPrefix+w.id)===uid));
           const additions=pending.filter(w=>!byId.has(w.id));
@@ -957,6 +1072,7 @@
       }).catch(()=>{ if(current()) $("cloud-status").textContent="Sync pending. Reconnect or use Sync now from your avatar."; });
       return queue;
     }
+    document.addEventListener("visibilitychange",()=>{if (!document.hidden && !session && !busy) backgroundSync();});
     window.addEventListener("online",()=>backgroundSync());
     window.addEventListener("focus",()=>{if (!session && !busy && !$("app").hidden) backgroundSync();});
     cloudAction("sync",async()=>{
@@ -973,6 +1089,7 @@
       const rpc = body=>readHistory(uid,body);
       const remote = await rpc({});
       if (!Array.isArray(remote.entries) || !remote.entries.every(validWorkout)) throw new SyncError("Invalid cloud backup. Sync stopped.");
+      applyDeletions(remote,profile);
       const local = backupData();
       if (!local.every(validWorkout)) throw new SyncError("Invalid local workout. Sync stopped.");
       if (!local.length && !remote.entries.length) {
