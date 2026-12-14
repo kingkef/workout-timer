@@ -248,6 +248,11 @@
     #records .card {overflow-wrap:anywhere}
     #records .score b {flex-shrink:0;max-width:42%;font-size:16px}
     #records .action {padding:14px 0 0}
+    .session-bar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 14px;border:1px solid #394b71;background:#192945;border-radius:16px}
+    .session-bar strong {font-size:15px}
+    .session-bar button {font-size:15px;font-weight:600;color:white;border:1px solid #657ca2;background:#243656;padding:0 16px;min-height:44px;border-radius:12px;cursor:pointer}
+    #login {background:#315dd3;border-color:#6389ee}
+    #exit-guest {display:block;padding:0;min-height:32px;background:none;border:0;color:#b9d6ff;font-size:14px}
   </style>
 </head>
 <body>
@@ -330,6 +335,7 @@
       <button hidden class="provider" id="azure">Continue with Microsoft</button>
       <button hidden class="provider" id="apple">Continue with Apple</button>
       <p id="login-status" role="status">Loading sign-in options…</p>
+      <button id="retry-login" class="action" hidden>Retry sign-in options</button>
       <button id="guest" class="action">Continue as guest</button>
     </div>
   </section>
@@ -353,6 +359,15 @@
     <p id="cloud-status" role="status"></p>
     <section id="cloud" hidden>
       <h2>Settings</h2>
+      <div class="session-bar">
+        <div id="guest-mode">
+          <strong>Guest mode</strong>
+          <button id="exit-guest">Exit guest mode</button>
+        </div>
+        <button id="login">Sign in</button>
+        <strong id="signed-in" hidden>Signed in</strong>
+        <button id="signout" hidden>Sign out</button>
+      </div>
       <div class="card">
         <div class="identity"><div id="portrait"></div><div><h3 id="profile-title"></h3><p id="account-name"></p></div></div>
         <div class="tools">
@@ -368,7 +383,6 @@
           <button id="save-profile" class="primary">Save changes</button>
           <p role="status" id="saved"></p>
         </form>
-        <button class="action" id="login">Sign in to sync</button>
       </div>
       <div class="card" id="backups">
         <h3>Workout data</h3>
@@ -382,7 +396,6 @@
       </div>
       <div id="connected" class="card">
         <h3>Account</h3>
-        <button class="action" id="signout">Sign out</button>
         <div class="danger-zone">
           <button class="danger-link" id="delete-account">Delete account</button>
           <p class="note">Permanently removes this workout account and its cloud history. Your Google account stays intact.</p>
@@ -1035,10 +1048,15 @@
       $("cloud").hidden = true;
       window.scrollTo(0,0);
     }
-    $("begin").onclick = $("login").onclick = ()=>{
+    function leaveGuest(page) {
       if (route()==="settings") history.replaceState(null,"",location.pathname);
-      screen("signin");
-    };
+      activeProfile="";
+      $("cloud-status").textContent="";
+      screen(page);
+    }
+    $("begin").onclick = $("login").onclick = ()=>leaveGuest("signin");
+    $("exit-guest").onclick = ()=>leaveGuest("welcome");
+    $("retry-login").onclick = ()=>location.replace(location.pathname+"?signin=1");
     $("go-back").onclick = ()=>screen("welcome");
     $("avatar").onclick=()=>navigate("settings",null,true);
     function fillSettings() {
@@ -1097,8 +1115,8 @@
       $("profile").value = profile;
       $("profile").closest(".tools").hidden = !!account;
       $("avatar").title = "Settings";
-      $("connected").hidden = !account;
-      $("login").hidden = !!account;
+      $("connected").hidden = $("signed-in").hidden = $("signout").hidden = !account;
+      $("login").hidden = $("guest-mode").hidden = !!account;
       $("account-name").textContent = account?.email || "";
       $("sync-row").hidden=!account;
       $("cloud-status").textContent = "";
@@ -1174,7 +1192,7 @@
       const params = new URLSearchParams(location.search);
       const code = params.get("code");
       const failed = params.has("error") || location.hash.startsWith("#error");
-      if (code || failed) {
+      if (code || failed || params.has("signin")) {
         history.replaceState(null,"",location.pathname);
         screen("signin");
       }
@@ -1210,7 +1228,8 @@
         $("login-status").textContent = error ? "Sign-in failed. Try again in this tab." : "";
       } catch {
         if ($("app").hidden && $("signin").hidden && $("setup").hidden) screen("welcome");
-        $("login-status").textContent = "Account service unavailable. Reload to retry or continue locally.";
+        $("login-status").textContent = "Sign-in options could not load. Check your connection and retry.";
+        $("retry-login").hidden=false;
       }
     }
     function cloudAction(id,action) {
