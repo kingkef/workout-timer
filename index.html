@@ -288,7 +288,12 @@
     #feature-info{font-size:13px;font-weight:600}
     #feature-start,#begin,#preferences button,#login,.btn-success,.btn-primary{background:var(--accent);color:#08251c;box-shadow:none;border:0;font-weight:800}
     #feature-start{cursor:pointer;padding:14px 20px;font-size:15px;border-radius:14px;margin-top:22px}
-    #routines-title{margin:20px 0 12px}
+    .routines-heading{display:flex;align-items:center;gap:clamp(10px,3vw,18px);margin:12px 0 6px}
+    #routines-title{flex:none}
+    #workout-guide-link{margin:0;gap:5px;font-size:clamp(13px,3.6vw,15px);line-height:1.5}
+    #workout-guide-link span:first-child{text-decoration:underline;text-underline-offset:3px;text-wrap:balance}
+    #workout-guide-link:hover span:first-child{text-decoration-thickness:2px}
+    #workout-guide-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
     #training .workout-btn{display:flex;align-items:center;gap:13px;border-radius:18px;background:var(--card);border:1px solid var(--border);padding:15px;font-size:16px}
     #training .workout-btn:hover,.week button:hover{border-color:var(--tone)}
     .workout-btn i{display:grid;place-items:center;background:color-mix(in srgb,var(--tone) 13%,transparent);width:45px;height:45px;flex:none;border-radius:14px}
@@ -530,14 +535,16 @@
         <p id="feature-info"></p>
         <button id="feature-start"></button>
       </section>
-      <h2 id="routines-title">All routines</h2>
+      <div class="routines-heading">
+        <h2 id="routines-title">All routines</h2>
+        <a id="workout-guide-link" class="guide-link" href="#guide"><span>Workout targets &amp; movements</span><span aria-hidden="true">→</span></a>
+      </div>
       <div class="workout-grid">
         <button class="workout-btn" data-workout="A"><strong>Workout A</strong> = Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
         <button class="workout-btn" data-workout="B"><strong>Workout B</strong> = Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
         <button class="workout-btn" data-workout="C"><strong>Workout C</strong> = Posterior Chain &amp; Functional Strength<span>Band Front Squat • Push-Ups • Bent Row • SL RDL • Lateral Raise • Farmer • Leg Raise</span></button>
         <button class="workout-btn" data-workout="M"><strong>Mobility Routine</strong> = Mobility &amp; Active Recovery<span>Bike • Wall Slides • Pull-Aparts • Face Pulls • Ext Rot • Stretches • Dead Hang</span></button>
       </div>
-      <a id="workout-guide-link" class="guide-link" href="#guide">Workout targets &amp; movements <span aria-hidden="true">→</span></a>
     </div>
     <aside id="snapshot"></aside>
   </div>
