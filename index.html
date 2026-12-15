@@ -98,8 +98,14 @@
     summary .note { display:block; margin:4px 0 0 }
     .log-row { display:flex; gap:8px; justify-content:space-between; align-items:center; border-top:1px solid var(--border); font-size:.88rem; padding:4px 0 }
     .log-name { color:#93c5fd; margin:16px 0 6px; font-size:.95rem }
-    #edit { width:min(92%,390px); margin:auto; color:var(--text); color-scheme:dark }
-    #edit::backdrop { background:#050912bd }
+    #edit,#rest-dialog { width:min(92%,390px); margin:auto; color:var(--text); color-scheme:dark }
+    #edit::backdrop,#rest-dialog::backdrop { background:#050912bd }
+    #rest-dialog label {display:block;margin:14px 0;color:var(--muted)}
+    #rest-seconds {display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #465064;border-radius:10px;background:var(--bg);color:var(--text);font-size:18px}
+    #rest-dialog .pair {margin:0}
+    .header-row .back-btn,.header-row .progress-text,.rest-label {flex:none}
+    .header-row .workout-label {text-align:center;letter-spacing:0;text-wrap:balance;line-height:1.35}
+    .rest-chip {min-height:36px}
     #warning { color:#ffcf78; font-size:.9rem; margin-bottom:10px }
     #last-set { width:100%; white-space:normal }
     .provider { cursor:pointer; width:100%; padding:13px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px; background:#f4f7fc; color:#162537; font:inherit; font-weight:600 }
@@ -512,6 +518,18 @@
       <div class="pair"><button type="button" class="btn btn-ghost" id="remove-cancel" autofocus>Cancel</button><button class="btn" id="remove-confirm">Delete</button></div>
     </form>
   </dialog>
+  <dialog id="rest-dialog" class="card" aria-labelledby="rest-title">
+    <form id="rest-form">
+      <h3 id="rest-title">Custom rest time</h3>
+      <label>Seconds (1–5,999)
+        <input id="rest-seconds" type="number" inputmode="numeric" min="1" max="5999" step="1" required autofocus>
+      </label>
+      <div class="pair">
+        <button type="button" class="btn btn-ghost" id="rest-cancel">Cancel</button>
+        <button class="btn btn-success">Set rest</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="edit" class="card">
     <form id="edit-form">
       <h3 id="edit-title"></h3>
@@ -594,7 +612,7 @@
           <button class="rest-chip" data-rest="60">60s</button>
           <button class="rest-chip active" data-rest="90">90s</button>
           <button class="rest-chip" data-rest="120">120s</button>
-          <button class="rest-chip" data-rest="180">180s</button>
+          <button class="rest-chip" id="rest-other" aria-haspopup="dialog">Other</button>
         </div>
       </div>
       <div class="sound-toggle">
@@ -1534,6 +1552,7 @@
           localStorage.removeItem(linkPrefix+profile);
           localStorage.removeItem(prefix+"profile."+profile);
           localStorage.removeItem(prefix+"prefs."+profile);
+          localStorage.removeItem(prefix+"rest."+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
             profiles.delete(profile);
@@ -1683,7 +1702,7 @@
 
     function render() {
       const w = WORKOUTS[state.workoutKey], ex = currentExercise();
-      workoutLabel.textContent = w.name;
+      workoutLabel.textContent = w.name+" - "+targets[state.workoutKey];
       workoutLabel.insertAdjacentHTML("afterbegin",movement(state.workoutKey));
       progressText.textContent = (state.exerciseIndex + 1) + " / " + totalExercises();
       exerciseName.textContent = ex.name;
@@ -1843,6 +1862,7 @@
     }
 
     function resetToSelect() {
+      $("rest-dialog").close();
       $("avatar").disabled=false;
       session = null;
       $("home").hidden = false;
@@ -1865,6 +1885,10 @@
       entryKey = "";
       session = { id:crypto.randomUUID(), profile:$("profile").value, name:WORKOUTS[key].name,
         started:Date.now(), duration:0, sets:[], planned:WORKOUTS[key].exercises.reduce((n,e)=>n+e.sets,0) };
+      let savedRest;
+      try { savedRest=Number(localStorage.getItem(prefix+"rest."+session.profile)); }
+      catch { warnStorage(); }
+      setRest(validRest(savedRest) ? savedRest : 90, false);
       state.workoutKey = key; state.exerciseIndex = 0; state.setIndex = 0; state.mode = "idle"; state.seconds = 0;
       selectScreen.classList.add("hidden"); finishScreen.classList.add("hidden"); activeScreen.classList.remove("hidden"); render();
     }
@@ -1880,12 +1904,42 @@
       resetToSelect();
     });
     restartBtn.addEventListener("click", resetToSelect);
-    document.querySelectorAll(".rest-chip").forEach(chip => chip.addEventListener("click", () => {
-      document.querySelectorAll(".rest-chip").forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.restSeconds = parseInt(chip.dataset.rest, 10);
-      if (state.mode === "resting") { state.seconds = state.restSeconds; updateClock(); }
-    }));
+    const restPresets=[...document.querySelectorAll("[data-rest]")];
+    function validRest(seconds) {
+      return Number.isInteger(seconds) && seconds>=1 && seconds<=Number($("rest-seconds").max);
+    }
+    function setRest(seconds, save=true) {
+      state.restSeconds=seconds;
+      const other=$("rest-other");
+      const selected=restPresets.find(b=>Number(b.dataset.rest)===seconds) || other;
+      other.textContent=selected===other ? "Other · "+seconds+"s" : "Other";
+      for (const b of [...restPresets,other]) {
+        b.classList.toggle("active",b===selected);
+        b.setAttribute("aria-pressed",String(b===selected));
+      }
+      if (!save) return;
+      store("rest."+session.profile,seconds);
+      if (state.mode==="resting") {
+        stopTimer();
+        state.seconds=seconds;
+        updateClock();
+        state.timerId=setInterval(tick,1000);
+      }
+    }
+    restPresets.forEach(b=>b.onclick=()=>setRest(Number(b.dataset.rest)));
+    $("rest-other").onclick=()=>{
+      $("rest-seconds").value=state.restSeconds;
+      $("rest-dialog").showModal();
+      $("rest-seconds").select();
+    };
+    $("rest-cancel").onclick=()=>$("rest-dialog").close();
+    $("rest-form").onsubmit=e=>{
+      e.preventDefault();
+      const seconds=$("rest-seconds").valueAsNumber;
+      if (!validRest(seconds)) return;
+      setRest(seconds);
+      $("rest-dialog").close();
+    };
     soundToggle.addEventListener("change", () => { state.soundOn = soundToggle.checked; });
     window.addEventListener("beforeunload", e => { if (state.mode === "working" || state.mode === "resting") { e.preventDefault(); e.returnValue = ""; } });
   </script>
