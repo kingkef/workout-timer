@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e293b'/><rect x='28' y='44' width='44' height='12' rx='3' fill='%2393c5fd'/><rect x='8' y='30' width='22' height='40' rx='6' fill='%23e2e8f0'/><rect x='70' y='30' width='22' height='40' rx='6' fill='%23e2e8f0'/><rect x='12' y='36' width='14' height='28' rx='4' fill='%23cbd5e1'/><rect x='74' y='36' width='14' height='28' rx='4' fill='%23cbd5e1'/></svg>" />
   <title>KingKef's Full Body Workout</title>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
   <style>
     :root {
       --bg: #0f1419;
@@ -139,17 +140,11 @@
     .workout-btn:nth-child(3){border-left-color:#42d3bc}
     .workout-btn:last-child{border-left-color:#ffbd73}
     .week {display:flex;flex-wrap:wrap;gap:6px;font-size:12px;text-align:center;color:#a8bddb}
-    .week span {flex:1 0 21%;background:#1e2c46;border-radius:8px;padding:9px 3px}
     .week b {display:block;color:#eff5ff;margin-top:4px;font-size:13px;line-height:1.35;text-wrap:balance}
-    .week span.today {background:#2653ad;color:white}
     @media (min-width:680px) {
-      body:has(#app:not([hidden]) #select-screen:not(.hidden)) {max-width:800px}
-      .week span {flex-basis:12%}
     }
     #loading {text-align:center;padding-top:32vh;color:#adc5f1}
     #loading:not([hidden]) ~ .gate {display:none}
-    #select-screen .card:last-child {padding:0;background:none;border:none}
-    #select-screen .card:last-child>p {display:none}
     .guide-link {display:flex;align-items:center;justify-content:space-between;color:#9ccaff;text-decoration:none;font-weight:600;font-size:15px;min-height:44px;margin-bottom:6px}
     .guide-link:hover {text-decoration:underline}
     #guide:not(:target), #guide:target ~ * {display:none!important}
@@ -228,7 +223,7 @@
     #portrait img {width:56px;height:56px;border-radius:50%;object-fit:cover}
     #progress>.note {margin:0 0 16px}
     #preferences input {scroll-margin-bottom:100px}
-    #exercise-choice {width:100%;padding:12px;margin:14px 0 10px;border:1px solid #425375;border-radius:12px;background:#0c162b;color:white;font-size:16px}
+    #snapshot-choice,#exercise-choice {width:100%;padding:12px;margin:14px 0 10px;border:1px solid #425375;border-radius:12px;background:#0c162b;color:white;font-size:16px}
     .metrics {display:flex;padding:4px;border-radius:12px;background:#0c1526}
     .metrics button {cursor:pointer;flex:1;background:none;border:none;color:#b5c5e1;font-size:14px;padding:10px 0;border-radius:9px}
     .metrics button[aria-pressed=true] {background:#42397a;color:#eeeaff;font-weight:700}
@@ -253,6 +248,93 @@
     .session-bar button {font-size:15px;font-weight:600;color:white;border:1px solid #657ca2;background:#243656;padding:0 16px;min-height:44px;border-radius:12px;cursor:pointer}
     #login {background:#315dd3;border-color:#6389ee}
     #exit-guest {display:block;padding:0;min-height:32px;background:none;border:0;color:#b9d6ff;font-size:14px}
+    /* Motion */
+    body {--bg:#0b0d11;--card:#16191f;--border:#2a2d35;--muted:#aeb2bf;--accent:#74f5c2;--accent-hover:#96ffda;--success:#74f5c2;--rest:#bda5ff;--text:#f7f8fc;font-family:Manrope,system-ui,sans-serif;background:radial-gradient(ellipse at top right,#172529,transparent 56%),var(--bg);letter-spacing:-.015em}
+    button,input,select{font-family:inherit}
+    body:has(#app:not([hidden])){max-width:710px}
+    header{height:64px;margin:0 0 20px;border-bottom:1px solid var(--border);padding-bottom:14px}
+    header h1{display:flex;gap:10px;align-items:center;font-size:23px;letter-spacing:-1px}
+    header h1 svg{color:var(--accent);width:30px;height:30px}
+    #avatar,#portrait{background:#343045;color:#ded4ff;border:1px solid #c1aaff77}
+    #dock{background:#15181df7;border-color:var(--border);backdrop-filter:blur(16px)}
+    #dock button[aria-current]{color:var(--accent);background:#70efbd12;border-radius:13px}
+    #dock button[aria-current] svg{filter:none}
+    #app:has(#home[hidden]) #dock,#day-title:has(+[hidden]){display:none}
+    #day-title,#feature-label{text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:800;color:var(--muted)}
+    #greeting{font-size:clamp(27px,4vw,42px);letter-spacing:-.055em;margin:6px 0 22px;line-height:1.17}
+    #select-screen{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+    #select-screen h2{font-size:19px;letter-spacing:-.035em}
+    .card,#snapshot .card{border-radius:20px}
+    #calendar{margin:0;padding:15px}
+    .split{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .split small{color:var(--muted);font-size:12px}
+    [data-kind=A]{--tone:var(--accent)}[data-kind=B]{--tone:var(--rest)}[data-kind=C]{--tone:#92c7ff}[data-kind=M]{--tone:#ffbe94}[data-kind=Z]{--tone:#f1d376}[data-kind=R]{--tone:#cad0db}
+    .move{width:26px;height:26px;flex:none;color:var(--tone)}
+    .week{gap:4px;margin-top:14px}
+    .week button{border-radius:12px;flex:1 0 21%;font-size:11px;background:#21252c;color:var(--muted);border:1px solid transparent;padding:7px 1px;display:flex;align-items:center;flex-direction:column;cursor:pointer}
+    .week time{font-size:16px;font-weight:800;color:white}
+    .week .move{margin:5px 0;width:23px;height:23px}
+    .week b{font-size:11px;line-height:1.25;margin:0}
+    .week button[aria-current]{border-color:var(--accent)}
+    .week button[aria-pressed=true]{background:var(--accent)}
+    .week button[aria-pressed=true],.week button[aria-pressed=true] *{color:#10251e}
+    #feature{background:#102726;position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:24px;border:1px solid #ffffff12}
+    #feature:before,#feature:after{content:"";position:absolute;inset:0;z-index:-1}
+    #feature:before{left:31%;background:url('https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=850&q=85') center 32%/cover;filter:grayscale(1);animation:breathe 13s ease-in-out infinite alternate}
+    #feature:after{background:linear-gradient(90deg,#111e1e 24%,#101919bf 53%,transparent 93%),linear-gradient(0deg,#081613b8,transparent 65%),#00db9d13}
+    #feature-label{color:var(--tone);display:flex;align-items:center;gap:9px}
+    #select-screen #feature-title{font-size:clamp(27px,4vw,35px);line-height:1.04;letter-spacing:-.05em;max-width:min(76%,275px);margin:12px 0}
+    #feature-title{text-shadow:0 1px 10px #07130e}
+    #feature-info{font-size:13px;font-weight:600}
+    #feature-start,#begin,#preferences button,#login,.btn-success,.btn-primary{background:var(--accent);color:#08251c;box-shadow:none;border:0;font-weight:800}
+    #feature-start{cursor:pointer;padding:14px 20px;font-size:15px;border-radius:14px;margin-top:22px}
+    #routines-title{margin:20px 0 12px}
+    #training .workout-btn{display:flex;align-items:center;gap:13px;border-radius:18px;background:var(--card);border:1px solid var(--border);padding:15px;font-size:16px}
+    #training .workout-btn:hover,.week button:hover{border-color:var(--tone)}
+    .workout-btn i{display:grid;place-items:center;background:color-mix(in srgb,var(--tone) 13%,transparent);width:45px;height:45px;flex:none;border-radius:14px}
+    .workout-btn .target{font-size:14px;color:var(--tone);font-weight:600;margin-top:2px}
+    .workout-btn span{font-size:12px;line-height:1.55}
+    .workout-btn em{margin-left:auto;font-size:24px;color:var(--muted);font-style:normal}
+    #snapshot{min-width:0}
+    #snapshot .stats strong{font-size:15px;overflow-wrap:anywhere}
+    #snapshot .card{margin:0}
+    #snapshot .point-info{font-size:13px}
+    #snapshot .plot svg,.plot svg{animation:trace .85s ease-out}
+    .stats div,.point-info,#snapshot-choice,#exercise-choice,#preferences input,#profile,.pair input,.metrics,.session-bar{background:#22262e;border-color:#343943}
+    .session-bar button,.metrics button[aria-pressed=true]{background:#3c345b}
+    #app .action,#app .guide-link,.eyebrow,#records h3,.video-link{color:var(--accent)}
+    .motion-setting{display:flex;gap:10px;align-items:center}
+    .motion-setting input,.sound-toggle input{accent-color:var(--accent)}
+    .timer-display{position:relative;margin:8px auto 18px;width:clamp(145px,22svh,205px);aspect-ratio:1;display:grid;align-content:center;padding:0}
+    .timer-display svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);inset:0}
+    .timer-value{font-size:clamp(32px,5svh,46px)}
+    #arc{transition:stroke-dashoffset .45s ease;filter:drop-shadow(0 0 4px #90ffd533)}
+    #active-screen .btn-rest,.rest-chip.active{color:#201239}
+    .workout-label{display:flex;gap:6px;align-items:center;color:var(--tone)}
+    .btn{padding:14px 7px}
+    .up-next{background:#28213e;border-color:#514676}
+    #select-screen,#cloud,#logs,#progress,#records,#active-screen,.up-next{animation:rise .35s ease-out}
+    button:active:not(:disabled,.point){transform:scale(.98)}
+    @keyframes rise{from{opacity:0;transform:translateY(7px)}}
+    @keyframes trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -5% 0 -5%)}}
+    @keyframes breathe{to{transform:scale(1.07)}}
+    @media(min-width:490px){.week button{flex-basis:12%}}
+    @media(min-width:930px){
+      body:has(#app:not([hidden])){max-width:1120px;padding:16px 30px 38px}
+      header{height:76px}
+      #dock{position:static;display:flex;transform:none;box-shadow:none;border:0;background:none;width:auto;gap:6px;padding:0}
+      #dock button{display:flex;align-items:center;gap:7px;padding:12px 14px}
+      #select-screen{grid-template-columns:minmax(0,1.16fr) minmax(420px,1fr);gap:18px 24px;grid-template-rows:auto 1fr}
+      #calendar{grid-area:1/2}
+      #training{grid-area:1/1/3/2}
+      #snapshot{grid-area:2/2}
+      #feature{padding:28px}
+      #cloud,#logs,#records,#progress,#finish-screen{max-width:700px;margin:auto}
+      #active-screen{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
+    }
+    @media(max-width:390px){body{padding:12px}#calendar{padding:12px}.workout-btn em{display:none}#feature{padding:18px}.workout-label{gap:3px;font-size:12px}.workout-label .move{width:19px}}
+    @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+    body.still *,body.still *:before{animation:none!important;transition:none!important}
   </style>
 </head>
 <body>
@@ -353,7 +435,7 @@
   <p role="alert" id="warning"></p>
   <div id="app" hidden>
     <header>
-      <div><small>KINGKEF'S</small><h1>Full Body Workout</h1></div>
+      <h1 aria-label="KingKef’s Full Body Workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M1 12h6l3-9 4 18 3-9h6"/></svg>KingKef</h1>
       <button id="avatar" aria-label="Account and profile"><span id="initial"></span><img hidden id="photo" alt="" referrerpolicy="no-referrer"></button>
     </header>
     <p id="cloud-status" role="status"></p>
@@ -394,6 +476,7 @@
         </div>
         <p class="note">Local copies stay in this browser after sign-out. Anyone using it can view them.</p>
       </div>
+      <label class="card motion-setting"><input type="checkbox" id="motion-off"> Reduce motion</label>
       <div id="connected" class="card">
         <h3>Account</h3>
         <div class="danger-zone">
@@ -403,7 +486,7 @@
       </div>
     </section>
     <section id="home">
-      <h2 id="greeting"></h2>
+      <div id="day-title"></div><h2 id="greeting"></h2>
       <nav id="dock" aria-label="Main navigation">
         <button id="routines" data-page="workout"><svg viewBox="0 0 24 24"><path d="M2 10v4m20-4v4M8 12h8"/><rect x="4" y="5" width="4" height="14" rx="1"/><rect x="16" y="5" width="4" height="14" rx="1"/></svg>Workout</button>
         <button id="history" data-page="history"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>History</button>
@@ -436,28 +519,27 @@
     </form>
   </dialog>
   <div id="select-screen">
-    <div class="card" style="padding: 12px 14px;">
-      <div style="font-size: 0.85rem; font-weight: 600; color: #60a5fa; margin-bottom: 8px;">Weekly Schedule</div>
-      <div class="week">
-        <span>Mon<b>Workout A</b></span>
-        <span>Tue<b>Mobility&nbsp;+<br>Zone&nbsp;2</b></span>
-        <span>Wed<b>Workout B</b></span>
-        <span>Thu<b>Mobility</b></span>
-        <span>Fri<b>Workout C</b></span>
-        <span>Sat<b>Optional<br>Zone&nbsp;2</b></span>
-        <span>Sun<b>Rest</b></span>
-      </div>
-    </div>
-    <div class="card">
-      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; text-align: center;">Choose a workout to begin</p>
-      <a id="workout-guide-link" class="guide-link" href="#guide">Workout targets &amp; movements <span aria-hidden="true">→</span></a>
+    <section id="calendar" class="card">
+      <div class="split"><h2>Weekly schedule</h2><small id="week-range"></small></div>
+      <div class="week" id="schedule"></div>
+    </section>
+    <div id="training">
+      <section id="feature">
+        <div id="feature-label"></div>
+        <h2 id="feature-title"></h2>
+        <p id="feature-info"></p>
+        <button id="feature-start"></button>
+      </section>
+      <h2 id="routines-title">All routines</h2>
       <div class="workout-grid">
         <button class="workout-btn" data-workout="A"><strong>Workout A</strong> = Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
         <button class="workout-btn" data-workout="B"><strong>Workout B</strong> = Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
         <button class="workout-btn" data-workout="C"><strong>Workout C</strong> = Posterior Chain &amp; Functional Strength<span>Band Front Squat • Push-Ups • Bent Row • SL RDL • Lateral Raise • Farmer • Leg Raise</span></button>
         <button class="workout-btn" data-workout="M"><strong>Mobility Routine</strong> = Mobility &amp; Active Recovery<span>Bike • Wall Slides • Pull-Aparts • Face Pulls • Ext Rot • Stretches • Dead Hang</span></button>
       </div>
+      <a id="workout-guide-link" class="guide-link" href="#guide">Workout targets &amp; movements <span aria-hidden="true">→</span></a>
     </div>
+    <aside id="snapshot"></aside>
   </div>
   <div id="active-screen" class="hidden">
     <div class="card">
@@ -469,16 +551,17 @@
       <div id="status-badge" class="status-badge status-idle">Ready</div>
       <div class="exercise-name">
         <span id="exercise-name">Goblet Squat</span>
-        <a id="video-link" class="video-link" href="#" target="_blank" rel="noopener">▶ Video</a>
+        <a id="video-link" class="video-link" href="#" target="_blank" rel="noopener">▶︎ Video</a>
       </div>
       <div class="set-info">Set <strong id="current-set">1</strong> of <strong id="total-sets">3</strong> &nbsp;·&nbsp; <span id="rep-target">8 reps</span></div>
       <div class="timer-display">
+        <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke-width="8"><circle cx="100" cy="100" r="94" stroke="#30343d"/><circle id="arc" cx="100" cy="100" r="94" pathLength="1" stroke-dasharray="1" stroke-linecap="round"/></svg>
         <div class="timer-label" id="timer-label">Set Timer</div>
         <div class="timer-value idle" id="timer-value">0:00</div>
       </div>
       <div id="up-next" class="up-next hidden" role="status">
         <div><small>UP NEXT</small><strong id="next-name"></strong><span id="next-target"></span></div>
-        <a id="next-video" class="video-link" target="_blank" rel="noopener">▶ Video</a>
+        <a id="next-video" class="video-link" target="_blank" rel="noopener">▶︎ Video</a>
       </div>
       <div id="entry">
         <div class="pair">
@@ -738,6 +821,15 @@
       if (!$("app").hidden && !session && location.hash!=="#guide") navigate(route());
     });
     function refreshViews(expand) {
+      $("snapshot").replaceChildren();
+      if (!selectScreen.classList.contains("hidden") && !session) {
+        showDay(selectedDay);
+        const historyItems=records();
+        if (historyItems.length) {
+          exerciseGraph($("snapshot"),historyItems);
+          append($("snapshot"),"button","action","View full progress →").onclick=()=>navigate("progress",null,true);
+        } else append($("snapshot"),"p","card","Log a set to see your exercise progress here.");
+      }
       if (!$("logs").hidden) renderHistory(expand);
       if (!$("progress").hidden) renderProgress();
       if (!$("records").hidden) renderRecords();
@@ -770,7 +862,7 @@
       const card=append(view,"div","card","");
       append(card,"h3","","Exercise Progress");
       const picker=append(card,"select","","");
-      picker.id="exercise-choice";
+      picker.id=view.id==="snapshot"?"snapshot-choice":"exercise-choice";
       picker.setAttribute("aria-label","Exercise");
       const names=[...new Set(items.flatMap(w=>w.sets.map(s=>s.name)))];
       const chosen=trend.profile===activeProfile && names.includes(trend.name) ? trend.name : names[0];
@@ -822,6 +914,7 @@
           svg.setAttribute("preserveAspectRatio","none");
           svg.setAttribute("aria-hidden","true");
           const line=document.createElementNS(ns,"polyline");
+          line.setAttribute("pathLength","1");
           line.setAttribute("points",coords.join(" "));
           line.setAttribute("vector-effect","non-scaling-stroke");
           svg.append(line);
@@ -1041,7 +1134,79 @@
     const returnTo = "https://kingkef.github.io/workout-timer/";
     let account = null, client, activeProfile = "", busy = false;
     const linkPrefix = prefix+"link.";
-    document.querySelectorAll(".week span")[(new Date().getDay()+6)%7].classList.add("today");
+    // Shared movement symbols for the schedule, routine list and timer.
+    const symbols={
+      A:'<circle cx="12" cy="4" r="2"/><path d="M3 5l5 4h8l5-4M10 9v5l-4 7m8-12v5l4 7M2 3v4m20-4v4M10 14h4"/>',
+      B:'<path d="M3 18c2-5 2-11 6-15l4 1 1 4-4 1-1-2m0 0 1 7c3-5 10-5 11 1 1 6-11 8-18 3Zm7-4-2 2"/>',
+      C:'<circle cx="19" cy="5" r="2"/><path d="M16 8 7 12l4 4-3 5h4M7 12l-2 5-2 3m12-11v8m-4 1h9m-8-2v4m7-4v4"/>',
+      M:'<circle cx="12" cy="4" r="2"/><path d="M3 14l5-5h8l5 5M12 9v6l-7 5h14l-7-5"/>',
+      Z:'<path d="M2 12h5l3-9 4 18 3-9h5"/>',
+      R:'<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>'
+    };
+    function movement(key){
+      return '<svg aria-hidden="true" class="move" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+symbols[key]+'</svg>';
+    }
+    const targets={A:"Full Body Strength",B:"Upper Body & Arms Emphasis",C:"Posterior Chain & Functional Strength",M:"Mobility & Active Recovery",Z:"Optional Zone 2",R:"Rest day"};
+    const plan=["A","M","B","M","C","Z","R"];
+    const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    const todayIndex=()=>(new Date().getDay()+6)%7;
+    let selectedDay=todayIndex();
+    function showDay(i){
+      selectedDay=i;
+      const key=plan[i], routine=WORKOUTS[key];
+      const dates=days.map((d,j)=>{
+        const date=new Date();
+        date.setDate(date.getDate()+j-todayIndex());
+        return date;
+      });
+      const short=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+      $("week-range").textContent=short(dates[0])+" – "+short(dates[6]);
+      $("day-title").textContent=dates[i].toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+      document.querySelectorAll(".week button").forEach((b,j)=>{
+        b.setAttribute("aria-pressed",String(i===j));
+        b.querySelector("time").textContent=dates[j].getDate();
+        if(j===todayIndex()) b.setAttribute("aria-current","date"); else b.removeAttribute("aria-current");
+      });
+      $("feature").dataset.kind=key;
+      $("feature-label").innerHTML=movement(key);
+      $("feature-label").append(routine?.name || days[i]);
+      $("feature-title").textContent=targets[key];
+      $("feature-info").textContent=routine ? routine.exercises.length+" exercises · "+routine.exercises.reduce((n,e)=>n+e.sets,0)+" sets"+(i===1?" · Plus Zone 2":"") : key==="R"?"No workout scheduled":"Optional cardio at your own pace";
+      $("feature-start").textContent=routine?"Start workout  →":"Browse workouts ↓";
+      $("feature-start").onclick=()=>routine?startWorkout(key):$("routines-title").scrollIntoView({block:"start"});
+    }
+    days.forEach((day,i)=>{
+      const key=plan[i],b=append($("schedule"),"button","",day);
+      b.dataset.kind=key;
+      b.title=targets[key];
+      b.innerHTML+="<time></time>"+movement(key);
+      append(b,"b","",["Workout A","Mobility + Zone 2","Workout B","Mobility","Workout C","Optional Zone 2","Rest"][i]);
+      b.onclick=()=>showDay(i);
+    });
+    document.querySelectorAll(".workout-btn").forEach(b=>{
+      const key=b.dataset.workout;
+      b.dataset.kind=key;
+      const exercises=b.querySelector("span");
+      b.innerHTML='<i>'+movement(key)+'</i>';
+      const info=append(b,"div","","");
+      append(info,"strong","",WORKOUTS[key].name);
+      append(info,"div","target",targets[key]);
+      info.append(exercises);
+      append(b,"em","","›");
+    });
+    $("avatar").before($("dock"));
+    try { $("motion-off").checked=localStorage.getItem(prefix+"reduced-motion")==="true"; } catch {}
+    function motionPreference(){document.body.classList.toggle("still",$("motion-off").checked)}
+    motionPreference();
+    $("motion-off").onchange=()=>{motionPreference();store("reduced-motion",$("motion-off").checked)};
+    showDay(selectedDay);
+    function updateClock(){
+      timerValue.textContent=formatTime(state.seconds);
+      const resting=state.mode==="resting";
+      $("arc").style.strokeDashoffset=resting?1-state.seconds/state.restSeconds:1-(state.seconds%60)/60;
+      $("arc").style.stroke=resting?"var(--rest)":"var(--accent)";
+    }
+
     function screen(page) {
       $("loading").hidden=true;
       for (const id of ["welcome","signin","setup","app"]) $(id).hidden = id!==page;
@@ -1238,12 +1403,12 @@
         busy=true;
         const status = !$("signin").hidden ? $("login-status") : !$("setup").hidden ? $("setup-error") : $("cloud-status");
         status.textContent = "Working…";
-        $("cloud").inert = $("signin").inert = $("home").inert = selectScreen.inert = true;
+        $("cloud").inert = $("signin").inert = $("home").inert = $("dock").inert = selectScreen.inert = true;
         try { status.textContent = await action(); }
         catch (e) {
           status.textContent = e instanceof SyncError ? e.message :
             "Could not finish. Check your connection and sign-in, then retry. Local history is available.";
-        } finally { busy=false; $("cloud").inert = $("signin").inert = $("home").inert = selectScreen.inert = false; }
+        } finally { busy=false; $("cloud").inert = $("signin").inert = $("home").inert = $("dock").inert = selectScreen.inert = false; }
       };
     }
     class SyncError extends Error {}
@@ -1512,6 +1677,7 @@
     function render() {
       const w = WORKOUTS[state.workoutKey], ex = currentExercise();
       workoutLabel.textContent = w.name;
+      workoutLabel.insertAdjacentHTML("afterbegin",movement(state.workoutKey));
       progressText.textContent = (state.exerciseIndex + 1) + " / " + totalExercises();
       exerciseName.textContent = ex.name;
       videoLink.href = ex.video || "#";
@@ -1534,7 +1700,7 @@
       if (state.mode === "idle") { statusBadge.classList.add("status-idle"); statusBadge.textContent = "Ready"; timerLabel.textContent = "Set Timer"; timerValue.className = "timer-value idle"; }
       else if (state.mode === "working") { statusBadge.classList.add("status-working"); statusBadge.textContent = "Working"; timerLabel.textContent = "Set Time"; timerValue.className = "timer-value working"; }
       else { statusBadge.classList.add("status-resting"); statusBadge.textContent = "Resting"; timerLabel.textContent = "Rest Time"; timerValue.className = "timer-value resting"; }
-      timerValue.textContent = formatTime(state.seconds);
+      updateClock();
       startSetBtn.disabled = state.mode !== "idle";
       stopSetBtn.disabled = state.mode !== "working";
       if (state.mode === "resting") {
@@ -1562,9 +1728,9 @@
     }
 
     function tick() {
-      if (state.mode === "working") { state.seconds += 1; timerValue.textContent = formatTime(state.seconds); }
+      if (state.mode === "working") { state.seconds += 1; updateClock(); }
       else if (state.mode === "resting") {
-        state.seconds -= 1; timerValue.textContent = formatTime(state.seconds);
+        state.seconds -= 1; updateClock();
         if (state.seconds <= 0) { stopTimer(); restCompleteBeep(); advanceAfterRest(); }
         else if (state.seconds <= 3 && state.seconds > 0) beep(700, 0.1);
       }
@@ -1656,6 +1822,7 @@
     }
 
     function finishWorkout() {
+      window.scrollTo(0,0);
       saveProgress(true);
       state.mode = "idle";
       stopTimer(); activeScreen.classList.add("hidden"); finishScreen.classList.remove("hidden");
@@ -1682,6 +1849,8 @@
 
     let sessionOwner=null;
     function startWorkout(key) {
+      window.scrollTo(0,0);
+      $("workout-label").dataset.kind=key;
       sessionOwner=account?.id;
       $("cloud").hidden=true;
       $("avatar").disabled=true;
@@ -1708,7 +1877,7 @@
       document.querySelectorAll(".rest-chip").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
       state.restSeconds = parseInt(chip.dataset.rest, 10);
-      if (state.mode === "resting") { state.seconds = state.restSeconds; timerValue.textContent = formatTime(state.seconds); }
+      if (state.mode === "resting") { state.seconds = state.restSeconds; updateClock(); }
     }));
     soundToggle.addEventListener("change", () => { state.soundOn = soundToggle.checked; });
     window.addEventListener("beforeunload", e => { if (state.mode === "working" || state.mode === "resting") { e.preventDefault(); e.returnValue = ""; } });
