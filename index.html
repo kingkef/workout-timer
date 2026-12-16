@@ -78,6 +78,9 @@
     .status-working { background: #14532d; color: var(--success); }
     .status-resting { background: #2e1065; color: #c4b5fd; }
     .finish-screen { text-align: center; padding: 32px 16px; }
+    #partial-actions {margin-bottom:16px}
+    #partial-actions p {margin:0 0 10px}
+    #logs .mark-complete {display:block}
     .finish-screen h2 { font-size: 1.5rem; margin-bottom: 8px; }
     .finish-screen p { color: var(--muted); margin-bottom: 24px; }
     .sound-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-top: 12px; justify-content: center; }
@@ -535,6 +538,9 @@
   <dialog id="edit" class="card">
     <form id="edit-form">
       <h3 id="edit-title"></h3>
+      <div class="pair" id="edit-duration" hidden>
+        <label>Hang time (seconds)<input type="number" inputmode="numeric" min="0" max="86400" step="1" required id="edit-seconds"></label>
+      </div>
       <p id="edit-time" class="note"></p>
       <div class="pair">
         <label id="edit-count"><span id="edit-unit"></span><input type="number" inputmode="numeric" min="0" step="1" id="edit-reps"></label>
@@ -592,6 +598,7 @@
       </div>
       <div id="entry">
         <div class="pair">
+          <label id="hang-field" hidden>Hang target (seconds)<input id="hang-goal" type="number" inputmode="numeric" min="1" max="5999" step="1" required></label>
           <label id="count"><span id="unit"></span><input type="number" id="reps" min="0" step="1" inputmode="numeric" placeholder="Optional"></label>
           <label>Weight (lb)<input type="number" id="weight" min="0" step="any" inputmode="decimal" placeholder="Optional"></label>
         </div>
@@ -629,6 +636,10 @@
     <div class="card finish-screen">
       <h2>Workout Complete 💪</h2>
       <p id="finish-message">Great work finishing Workout A!</p>
+      <div id="partial-actions" hidden>
+        <p>Finished the routine without logging every set?</p>
+        <button class="btn btn-success" id="mark-finished">Mark complete</button>
+      </div>
       <button class="action" id="review">View history</button>
       <button class="btn btn-primary btn-full" id="restart-btn" style="max-width: 240px; margin: 0 auto;">Back to Workouts</button>
     </div>
@@ -775,6 +786,8 @@
       const unit = repUnit(ex);
       $("unit").textContent = unit === "reps" ? "Reps" : unit.replace("reps/", "Reps per ");
       $("count").hidden = !unit;
+      $("hang-field").hidden=ex.name!=="Dead Hang";
+      hangInput.value=hangGoal;
       // Use logged history so synced workouts, corrections and deletions all
       // feed the same defaults. Never overwrite input on a timer re-render.
       const matches = s=>s.name===ex.name && s.unit===unit;
@@ -788,9 +801,31 @@
         ? (current ? "Last set" : "Last workout · Set "+prefillSource.number)+" · "+performanceText(prefillSource)
         : "Stop & Log saves these values for your next set and workout.";
     }
+    function syncCorrection(workout,before) {
+      if (!account || !workout.complete || workout.profile!==activeProfile) return;
+      const {profile,...previous}=before;
+      backgroundSync(workout,serial(previous));
+    }
+    function markComplete(w) {
+      if (w.complete || !w.sets.length || w.profile!==$("profile").value) return;
+      const before={...w};
+      w.complete=true;
+      store("log."+w.id,w);
+      if (session===w) {
+        displayFinish();
+        popConfetti();
+      } else showHistory(true,w.id);
+      syncCorrection(w,before);
+    }
+    $("mark-finished").onclick=()=>markComplete(session);
     function editSet(workout,set) {
       editing = {workout,set};
       $("edit-title").textContent = set.name+" · Set "+set.number;
+      const hang=set.name==="Dead Hang";
+      $("edit-time").hidden=hang;
+      $("edit-duration").hidden=!hang;
+      $("edit-seconds").disabled=!hang;
+      $("edit-seconds").value=set.seconds;
       $("edit-time").textContent = "Set time · "+formatTime(set.seconds);
       $("edit-count").hidden = !set.unit;
       $("edit-unit").textContent = set.unit.replace("reps","Reps");
@@ -801,6 +836,8 @@
     $("edit-form").onsubmit = event => {
       event.preventDefault();
       const {workout,set} = editing;
+      const before=structuredClone(workout);
+      if (set.name==="Dead Hang") set.seconds=$("edit-seconds").valueAsNumber;
       set.reps = set.unit ? optionalNumber("edit-reps") : null;
       set.weight = optionalNumber("edit-weight");
       store("log."+workout.id,workout);
@@ -810,7 +847,10 @@
         if (state.mode==="idle" && prefillSource===set) entryKey="";
         renderEntry(currentExercise());
       }
-      else showHistory(true,workout.id);
+      else {
+        showHistory(true,workout.id);
+        syncCorrection(workout,before);
+      }
     };
     $("cancel").onclick = ()=>$("edit").close();
     $("last-set").onclick = ()=>editSet(session,session.sets.at(-1));
@@ -1068,6 +1108,9 @@
         const count = new Set(w.sets.map(s=>s.name)).size;
         append(title,"span","note",date+" · "+formatTime(w.duration)+" elapsed");
         append(title,"span","note",count+" exercise"+(count===1?"":"s")+" · "+w.sets.length+" of "+w.planned+" sets");
+        if (!w.complete) append(card,"button","action mark-complete","Mark complete").onclick=()=>{
+          if (confirm("Mark "+w.name+" complete with "+w.sets.length+" of "+w.planned+" sets logged? No sets will be added.")) markComplete(w);
+        };
         let name;
         for (const set of w.sets) {
           if (name !== set.name) append(card,"h3","log-name",name=set.name);
@@ -1553,6 +1596,7 @@
           localStorage.removeItem(prefix+"profile."+profile);
           localStorage.removeItem(prefix+"prefs."+profile);
           localStorage.removeItem(prefix+"rest."+profile);
+          localStorage.removeItem(prefix+"hang."+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
             profiles.delete(profile);
@@ -1585,7 +1629,7 @@
       return result;
     }
     let queue=Promise.resolve();
-    function backgroundSync(finished) {
+    function backgroundSync(finished,previousVersion) {
       if (!account || !activeProfile || $("remove").open) return;
       const uid=account.id, profile=activeProfile;
       if (finished) {
@@ -1603,9 +1647,12 @@
           const byId=new Map(remote.entries.map(w=>[w.id,w]));
           const pending=backupData().filter(w=>w.complete && (w.id===finished?.id || localStorage.getItem(pendingPrefix+w.id)===uid));
           const additions=pending.filter(w=>!byId.has(w.id));
-          if (additions.length) {
+          // Only replace a synced entry when it still matches the version edited here.
+          const correction=previousVersion && pending.find(w=>w.id===finished.id &&
+            byId.has(w.id) && serial(byId.get(w.id))===previousVersion);
+          if (additions.length || correction) {
             try {
-              const saved=await readHistory(uid,{expected:remote.revision,payload:[...remote.entries,...additions]});
+              const saved=await readHistory(uid,{expected:remote.revision,payload:[...remote.entries.map(w=>w.id===correction?.id?correction:w),...additions]});
               if (!current()) return;
               for (const item of saved.entries) byId.set(item.id,item);
             } catch (err) { if (!attempt) continue; throw err; }
@@ -1698,6 +1745,22 @@
     function totalExercises() { return WORKOUTS[state.workoutKey].exercises.length; }
     function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
 
+    let hangGoal=30;
+    const hangInput=$("hang-goal");
+    function exerciseTarget(ex) {
+      return ex.name==="Dead Hang" ? hangGoal+"s" : ex.reps;
+    }
+    function saveHangGoal(){
+      if (!session || currentExercise().name!=="Dead Hang") return true;
+      if (!hangInput.reportValidity()) return false;
+      if (hangGoal!==hangInput.valueAsNumber) {
+        hangGoal=hangInput.valueAsNumber;
+        store("hang."+session.profile,hangGoal);
+        render();
+      }
+      return true;
+    }
+    hangInput.onchange=()=>{if(hangInput.validity.valid) saveHangGoal()};
     function formatTarget(reps) { return /^\d+$/.test(reps) ? reps + " reps" : reps; }
 
     function render() {
@@ -1710,13 +1773,13 @@
       videoLink.style.display = ex.video ? "inline-block" : "none";
       currentSetEl.textContent = state.setIndex + 1;
       totalSetsEl.textContent = ex.sets;
-      repTarget.textContent = formatTarget(ex.reps);
+      repTarget.textContent = formatTarget(exerciseTarget(ex));
       const next = w.exercises[state.exerciseIndex + 1];
       const showNext = state.mode === "resting" && state.setIndex === ex.sets - 1 && !!next;
       document.getElementById("up-next").classList.toggle("hidden", !showNext);
       if (showNext) {
         document.getElementById("next-name").textContent = next.name;
-        document.getElementById("next-target").textContent = next.sets + (next.sets === 1 ? " set" : " sets") + " · " + formatTarget(next.reps);
+        document.getElementById("next-target").textContent = next.sets + (next.sets === 1 ? " set" : " sets") + " · " + formatTarget(exerciseTarget(next));
         const link = document.getElementById("next-video");
         link.hidden = !next.video;
         link.href = next.video || "#";
@@ -1748,13 +1811,20 @@
         div.className = "exercise-item";
         if (i < state.exerciseIndex) div.classList.add("done");
         if (i === state.exerciseIndex) div.classList.add("current");
-        div.innerHTML = "<span>" + e.name + (e.video ? ' <a class="ex-link" href="' + e.video + '" target="_blank" rel="noopener">▶</a>' : '') + '</span><span class="sets">' + e.sets + " × " + e.reps + "</span>";
+        div.innerHTML = "<span>" + e.name + (e.video ? ' <a class="ex-link" href="' + e.video + '" target="_blank" rel="noopener">▶</a>' : '') + '</span><span class="sets">' + e.sets + " × " + exerciseTarget(e) + "</span>";
         exerciseList.appendChild(div);
       });
     }
 
     function tick() {
-      if (state.mode === "working") { state.seconds += 1; updateClock(); }
+      if (state.mode === "working") {
+        state.seconds += 1;
+        updateClock();
+        if (currentExercise().name==="Dead Hang" && state.seconds===hangGoal) {
+          timerLabel.textContent="Target reached";
+          beep(880,0.4);
+        }
+      }
       else if (state.mode === "resting") {
         state.seconds -= 1; updateClock();
         if (state.seconds <= 0) { stopTimer(); restCompleteBeep(); advanceAfterRest(); }
@@ -1762,7 +1832,7 @@
       }
     }
 
-    function startWorking() { state.startedAt = Date.now(); stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
+    function startWorking() { if (!saveHangGoal()) return; state.startedAt = Date.now(); stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
 
     function isFinalSet() {
       const ex = currentExercise();
@@ -1770,15 +1840,16 @@
     }
 
     function stopWorkingAndStartRest() {
-      if (!$("reps").reportValidity() || !$("weight").reportValidity()) return;
+      if (!saveHangGoal() || !$("reps").reportValidity() || !$("weight").reportValidity()) return;
       const unit = repUnit(currentExercise());
       session.sets.push({
         name:currentExercise().name, number:state.setIndex+1, unit,
         reps:unit ? optionalNumber("reps") : null, weight:optionalNumber("weight"),
         seconds:Math.max(state.seconds, Math.floor((Date.now()-state.startedAt)/1000))
       });
-      saveProgress();
+      // Finalize once, before either navigation action can run.
       if (isFinalSet()) { finishWorkout(); return; }
+      saveProgress();
       stopTimer();
       state.mode = "resting";
       state.seconds = state.restSeconds;
@@ -1847,13 +1918,17 @@
       confettiFrame = requestAnimationFrame(frame);
     }
 
+    function displayFinish() {
+      $("partial-actions").hidden=session.complete || !session.sets.length;
+      finishScreen.querySelector("h2").textContent=session.complete ? "Workout Complete 💪" : "Workout ended";
+      finishMessage.textContent=session.name+" · "+session.sets.length+" of "+session.planned+" sets logged · "+formatTime(session.duration);
+    }
     function finishWorkout() {
       window.scrollTo(0,0);
       saveProgress(true);
       state.mode = "idle";
       stopTimer(); activeScreen.classList.add("hidden"); finishScreen.classList.remove("hidden");
-      finishScreen.querySelector("h2").textContent = session.complete ? "Workout Complete 💪" : "Workout ended";
-      finishMessage.textContent = session.name + " · " + session.sets.length + " sets logged · " + formatTime(session.duration);
+      displayFinish();
       beep(660, 0.15); setTimeout(() => beep(880, 0.2), 180);
       if (session.complete) {
         popConfetti();
@@ -1885,6 +1960,11 @@
       entryKey = "";
       session = { id:crypto.randomUUID(), profile:$("profile").value, name:WORKOUTS[key].name,
         started:Date.now(), duration:0, sets:[], planned:WORKOUTS[key].exercises.reduce((n,e)=>n+e.sets,0) };
+      hangGoal=30;
+      try {
+        const saved=Number(localStorage.getItem(prefix+"hang."+session.profile));
+        if (Number.isInteger(saved) && saved>=1 && saved<=5999) hangGoal=saved;
+      } catch { warnStorage(); }
       let savedRest;
       try { savedRest=Number(localStorage.getItem(prefix+"rest."+session.profile)); }
       catch { warnStorage(); }
