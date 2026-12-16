@@ -609,9 +609,7 @@
           <button class="rest-chip" data-rest="15">15s</button>
           <button class="rest-chip" data-rest="30">30s</button>
           <button class="rest-chip" data-rest="45">45s</button>
-          <button class="rest-chip" data-rest="60">60s</button>
-          <button class="rest-chip active" data-rest="90">90s</button>
-          <button class="rest-chip" data-rest="120">120s</button>
+          <button class="rest-chip active" data-rest="60">60s</button>
           <button class="rest-chip" id="rest-other" aria-haspopup="dialog">Other</button>
         </div>
       </div>
@@ -688,7 +686,7 @@
       }
     };
 
-    let state = { workoutKey: null, exerciseIndex: 0, setIndex: 0, mode: "idle", seconds: 0, restSeconds: 90, timerId: null, soundOn: true };
+    let state = { workoutKey: null, exerciseIndex: 0, setIndex: 0, mode: "idle", seconds: 0, restSeconds: 60, timerId: null, soundOn: true };
     const $ = id => document.getElementById(id);
     const selectScreen = $("select-screen"), activeScreen = $("active-screen"), finishScreen = $("finish-screen");
     const workoutLabel = $("workout-label"), progressText = $("progress-text"), statusBadge = $("status-badge");
@@ -1888,7 +1886,7 @@
       let savedRest;
       try { savedRest=Number(localStorage.getItem(prefix+"rest."+session.profile)); }
       catch { warnStorage(); }
-      setRest(validRest(savedRest) ? savedRest : 90, false);
+      setRest(validRest(savedRest) ? savedRest : 60, false);
       state.workoutKey = key; state.exerciseIndex = 0; state.setIndex = 0; state.mode = "idle"; state.seconds = 0;
       selectScreen.classList.add("hidden"); finishScreen.classList.add("hidden"); activeScreen.classList.remove("hidden"); render();
     }
