@@ -83,8 +83,12 @@
     #logs .mark-complete {display:block}
     .finish-screen h2 { font-size: 1.5rem; margin-bottom: 8px; }
     .finish-screen p { color: var(--muted); margin-bottom: 24px; }
-    .sound-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-top: 12px; justify-content: center; }
-    .sound-toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .timer-options {display:flex;justify-content:center;flex-wrap:wrap;gap:0 20px;margin-top:10px}
+    .timer-options label {display:flex;align-items:center;gap:7px;min-height:40px;cursor:pointer;color:var(--muted);font-size:14px}
+    #auto-note {margin:0;text-align:center;font-size:13px}
+    #restore-rest {display:block;margin-left:auto;font-size:13px}
+    #restore-rest {white-space:normal}
+    .timer-options input { width: 18px; height: 18px; accent-color: var(--accent); }
     #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
     .up-next { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; margin:0 0 14px; border:1px solid #514574; border-radius:12px; background:#282640; }
     .up-next small { display:block; color:#c4b5fd; font-size:.7rem; font-weight:700; letter-spacing:.12em; margin-bottom:3px; }
@@ -327,7 +331,7 @@
     .session-bar button,.metrics button[aria-pressed=true]{background:#3c345b}
     #app .action,#app .guide-link,.eyebrow,#records h3,.video-link{color:var(--accent)}
     .motion-setting{display:flex;gap:10px;align-items:center}
-    .motion-setting input,.sound-toggle input{accent-color:var(--accent)}
+    .motion-setting input,.timer-options input{accent-color:var(--accent)}
     .timer-display{position:relative;margin:8px auto 18px;width:clamp(145px,22svh,205px);aspect-ratio:1;display:grid;align-content:center;padding:0}
     .timer-display svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);inset:0}
     .timer-value{font-size:clamp(32px,5svh,46px)}
@@ -369,9 +373,9 @@
     <table aria-label="Workout targets">
       <thead><tr><th scope="col">Workout</th><th scope="col">Primary emphasis</th><th scope="col">Main areas trained</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Workout A</th><td><strong>Full Body Strength</strong>Squats, horizontal pushing, vertical pulling and hip hinges</td><td data-label="Main areas trained">Quads, glutes, hamstrings, chest, back and core</td></tr>
-        <tr><th scope="row">Workout B</th><td><strong>Upper Body &amp; Arms Emphasis</strong>Overhead pressing, rows, pulldowns and direct arm work</td><td data-label="Main areas trained">Shoulders, back, biceps, triceps, quads, glutes and core</td></tr>
-        <tr><th scope="row">Workout C</th><td><strong>Posterior Chain &amp; Functional Strength</strong>Single-leg hinges, rows, squats, pushing and loaded carries</td><td data-label="Main areas trained">Glutes, hamstrings, back, grip, quads, chest, shoulders and core</td></tr>
+        <tr><th scope="row">Workout A</th><td><strong>Full Body Strength</strong>Squats, horizontal pushing, vertical pulling and hip hinges</td><td data-label="Main areas trained">Quads, glutes, hamstrings, calves, chest, back and core</td></tr>
+        <tr><th scope="row">Workout B</th><td><strong>Upper Body &amp; Arms Emphasis</strong>Overhead pressing, rows, pulldowns and direct arm work</td><td data-label="Main areas trained">Shoulders, back, traps, biceps, triceps, quads, glutes and core</td></tr>
+        <tr><th scope="row">Workout C</th><td><strong>Posterior Chain &amp; Functional Strength</strong>Single-leg hinges, rows, squats, pushing and loaded carries</td><td data-label="Main areas trained">Glutes, hamstrings, back, grip, quads, calves, chest, shoulders and core</td></tr>
         <tr><th scope="row">Mobility Routine</th><td><strong>Mobility &amp; Active Recovery</strong>Shoulder control, upper-back mobility and hip range of motion</td><td data-label="Main areas trained">Shoulders, upper back, chest and hips</td></tr>
         <tr><th scope="row">Zone 2</th><td><strong>Aerobic endurance</strong>Steady cardio on Tuesday and optionally Saturday</td><td data-label="Main areas trained">Heart and lungs, plus the muscles used for your activity</td></tr>
       </tbody>
@@ -389,11 +393,13 @@
         <tr><th scope="row">Hip hinge</th><td data-label="Workout A">RDL</td><td data-label="Workout B">—</td><td data-label="Workout C">Single-leg RDL</td></tr>
         <tr><th scope="row">Arm isolation</th><td data-label="Workout A">—</td><td data-label="Workout B">Curl and Pushdown</td><td data-label="Workout C">—</td></tr>
         <tr><th scope="row">Shoulder accessory</th><td data-label="Workout A">Face Pull</td><td data-label="Workout B">—</td><td data-label="Workout C">Lateral Raise</td></tr>
+        <tr><th scope="row">Calf raise</th><td data-label="Workout A">Standing Calf Raises</td><td data-label="Workout B">—</td><td data-label="Workout C">Standing Calf Raises</td></tr>
+        <tr><th scope="row">Shoulder elevation</th><td data-label="Workout A">—</td><td data-label="Workout B">Dumbbell Shrugs</td><td data-label="Workout C">—</td></tr>
         <tr><th scope="row">Core</th><td data-label="Workout A">Ab Wheel</td><td data-label="Workout B">Hanging Knee Raise</td><td data-label="Workout C">Hanging Leg Raise</td></tr>
         <tr><th scope="row">Loaded carry</th><td data-label="Workout A">—</td><td data-label="Workout B">—</td><td data-label="Workout C">Farmer Carry</td></tr>
       </tbody>
     </table>
-    <p><b>RDL</b> means Romanian deadlift. <b>OHP</b> means overhead press.</p>
+    <p><b>RDL</b> means Romanian deadlift. <b>OHP</b> means overhead press. <b>RIR</b> means reps in reserve. For pull-ups, stop when you could still do 1–2 more good reps.</p>
     <p>Face pulls appear twice because they train both horizontal pulling and the rear shoulders. Perform them once as listed in Workout A.</p>
     <a class="guide-link" href="#workout-guide-link">← Back to app</a>
   </main>
@@ -573,10 +579,10 @@
         <a id="workout-guide-link" class="guide-link" href="#guide"><span>Workout targets &amp; movements</span><span aria-hidden="true">→</span></a>
       </div>
       <div class="workout-grid">
-        <button class="workout-btn" data-workout="A"><strong>Workout A</strong> = Full Body Strength<span>Goblet Squat • Push-Ups • Pull-Ups • RDL • Face Pull • Ab Wheel</span></button>
-        <button class="workout-btn" data-workout="B"><strong>Workout B</strong> = Upper Body &amp; Arms Emphasis<span>Bulgarian SS • OHP • 1-Arm Row • Lat PD • Curl • Pushdown • Knee Raise</span></button>
-        <button class="workout-btn" data-workout="C"><strong>Workout C</strong> = Posterior Chain &amp; Functional Strength<span>Band Front Squat • Push-Ups • Bent Row • SL RDL • Lateral Raise • Farmer • Leg Raise</span></button>
-        <button class="workout-btn" data-workout="M"><strong>Mobility Routine</strong> = Mobility &amp; Active Recovery<span>Bike • Wall Slides • Pull-Aparts • Face Pulls • Ext Rot • Stretches • Dead Hang</span></button>
+        <button class="workout-btn" data-workout="A"></button>
+        <button class="workout-btn" data-workout="B"></button>
+        <button class="workout-btn" data-workout="C"></button>
+        <button class="workout-btn" data-workout="M"></button>
       </div>
     </div>
     <aside id="snapshot"></aside>
@@ -629,10 +635,13 @@
           <button class="rest-chip" id="rest-other" aria-haspopup="dialog">Other</button>
         </div>
       </div>
-      <div class="sound-toggle">
-        <input type="checkbox" id="sound-toggle" checked />
-        <label for="sound-toggle">Sound alerts</label>
+      <button class="action" id="restore-rest" hidden></button>
+      <div class="timer-options">
+        <label><input type="checkbox" id="auto-start"> Auto-start next set</label>
+        <label><input type="checkbox" id="sound-toggle" checked> Sound alerts</label>
       </div>
+      <p class="note" id="auto-note" hidden>After rest, the next timer starts automatically, even when exercises change. Tap Stop &amp; Log to record your set.</p>
+
     </div>
     <div class="card">
       <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Exercises</div>
@@ -657,50 +666,53 @@
       A: {
         name: "Workout A",
         exercises: [
-          { name: "Goblet Squat", sets: 3, reps: "8", video: "https://www.youtube.com/watch?v=MxsFDhcyFyE" },
-          { name: "Weighted Push-Ups", sets: 3, reps: "8", video: "https://www.youtube.com/watch?v=jDvuRh9nYD4" },
-          { name: "Pull-Ups", sets: 3, reps: "AMRAP", video: "https://www.youtube.com/watch?v=l6-aIZTbAR0" },
-          { name: "RDL", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=JCXUYuzwNrM" },
-          { name: "Face Pull", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=ljgqer1ZpXg" },
-          { name: "Ab Wheel", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=A3uK5TPzHq8" }
+          { name: "Pull-Ups", sets: 3, reps: "Leave 1–2 reps in reserve", rest: 120, video: "https://www.youtube.com/watch?v=l6-aIZTbAR0" },
+          { name: "Goblet Squat", sets: 3, reps: "8", rest: 90, video: "https://www.youtube.com/watch?v=MxsFDhcyFyE" },
+          { name: "Weighted Push-Ups", sets: 3, reps: "8", rest: 90, video: "https://www.youtube.com/watch?v=jDvuRh9nYD4" },
+          { name: "RDL", sets: 3, reps: "10", rest: 120, video: "https://www.youtube.com/watch?v=JCXUYuzwNrM" },
+          { name: "Face Pull", sets: 3, reps: "10", rest: 45, video: "https://www.youtube.com/watch?v=ljgqer1ZpXg" },
+          { name: "Standing Calf Raises", sets: 3, reps: "12", rest: 45, video: "https://www.youtube.com/watch?v=wxwY7GXxL4k" },
+          { name: "Ab Wheel", sets: 3, reps: "10", rest: 60, video: "https://www.youtube.com/watch?v=A3uK5TPzHq8" }
         ]
       },
       B: {
         name: "Workout B",
         exercises: [
-          { name: "Bulgarian Split Squat", sets: 3, reps: "8/leg", video: "https://www.youtube.com/watch?v=o7yFuIR9XVU" },
-          { name: "Standing OHP", sets: 3, reps: "8", video: "https://www.youtube.com/watch?v=wol7Hko8RhY" },
-          { name: "1-Arm Row", sets: 3, reps: "8", video: "https://www.youtube.com/watch?v=tLnlWj7LQ34" },
-          { name: "Band Lat Pulldown", sets: 3, reps: "12", video: "https://www.youtube.com/watch?v=o5bXFrdw5iI" },
-          { name: "Curl", sets: 3, reps: "12", video: "https://www.youtube.com/watch?v=ckhfQgBfj6w" },
-          { name: "Pushdown", sets: 3, reps: "12", video: "https://www.youtube.com/watch?v=i14hrj7l7CI" },
-          { name: "Hanging Knee Raise", sets: 3, reps: "12", video: "https://www.youtube.com/watch?v=l7OroezzX9k" }
+          { name: "Standing OHP", sets: 3, reps: "8", rest: 90, video: "https://www.youtube.com/watch?v=wol7Hko8RhY" },
+          { name: "1-Arm Row", sets: 3, reps: "8/side", rest: 90, video: "https://www.youtube.com/watch?v=tLnlWj7LQ34" },
+          { name: "Bulgarian Split Squat", sets: 3, reps: "8/leg", rest: 90, video: "https://www.youtube.com/watch?v=o7yFuIR9XVU" },
+          { name: "Band Lat Pulldown", sets: 3, reps: "12", rest: 60, video: "https://www.youtube.com/watch?v=o5bXFrdw5iI" },
+          { name: "Pushdown", sets: 3, reps: "12", rest: 45, video: "https://www.youtube.com/watch?v=i14hrj7l7CI" },
+          { name: "Curl", sets: 3, reps: "12", rest: 45, video: "https://www.youtube.com/watch?v=ckhfQgBfj6w" },
+          { name: "Hanging Knee Raise", sets: 3, reps: "12", rest: 60, video: "https://www.youtube.com/watch?v=l7OroezzX9k" },
+          { name: "Dumbbell Shrugs", sets: 3, reps: "12", rest: 60, video: "https://www.youtube.com/watch?v=cJRVVxmytaM" }
         ]
       },
       C: {
         name: "Workout C",
         exercises: [
-          { name: "Band Front Squat", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=yb83ONKJ2UE" },
-          { name: "Weighted Push-Ups", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=jDvuRh9nYD4" },
-          { name: "Bent Row", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=FWJR5Ve8bnQ" },
-          { name: "Single-leg RDL", sets: 3, reps: "10/leg", video: "https://www.youtube.com/watch?v=Zfr6wizR8rs" },
-          { name: "Lateral Raise", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=pgrWjBfaFe8" },
-          { name: "Farmer Carry", sets: 3, reps: "45s", video: "https://www.youtube.com/watch?v=lLAw6fUccKA" },
-          { name: "Hanging Leg Raise", sets: 3, reps: "10", video: "https://www.youtube.com/watch?v=Pr1ieGZ5atk" }
+          { name: "Single-leg RDL", sets: 3, reps: "10/leg", rest: 90, video: "https://www.youtube.com/watch?v=Zfr6wizR8rs" },
+          { name: "Weighted Push-Ups", sets: 3, reps: "10", rest: 90, video: "https://www.youtube.com/watch?v=jDvuRh9nYD4" },
+          { name: "Band Front Squat", sets: 3, reps: "10", rest: 90, video: "https://www.youtube.com/watch?v=yb83ONKJ2UE" },
+          { name: "Bent Row", sets: 3, reps: "10", rest: 90, video: "https://www.youtube.com/watch?v=FWJR5Ve8bnQ" },
+          { name: "Lateral Raise", sets: 3, reps: "10", rest: 45, video: "https://www.youtube.com/watch?v=pgrWjBfaFe8" },
+          { name: "Standing Calf Raises", sets: 3, reps: "12", rest: 45, video: "https://www.youtube.com/watch?v=wxwY7GXxL4k" },
+          { name: "Hanging Leg Raise", sets: 3, reps: "10", rest: 60, video: "https://www.youtube.com/watch?v=Pr1ieGZ5atk" },
+          { name: "Farmer Carry", sets: 3, reps: "45s", rest: 90, video: "https://www.youtube.com/watch?v=lLAw6fUccKA" }
         ]
       },
       M: {
         name: "Mobility Routine",
         exercises: [
           { name: "Bike (warm-up)", sets: 1, reps: "5 min", video: "https://www.youtube.com/watch?v=dOCQjaasbGs" },
+          { name: "Worlds Greatest Stretch", sets: 2, reps: "5/side", video: "https://www.youtube.com/watch?v=nnbYao-5bSI" },
+          { name: "Thoracic Extensions", sets: 2, reps: "10", video: "https://www.youtube.com/watch?v=VpJHMTI_AHY" },
+          { name: "Deep Squat Hold", sets: 2, reps: "30s", video: "https://www.youtube.com/watch?v=iUnwcn6f_7Y" },
           { name: "Wall Slides", sets: 2, reps: "10", video: "https://www.youtube.com/watch?v=i_0zLUcE-zk" },
+          { name: "External Rotations", sets: 2, reps: "12", video: "https://www.youtube.com/watch?v=3VcKaXpzqRo" },
           { name: "Band Pull-Aparts", sets: 2, reps: "10", video: "https://www.youtube.com/watch?v=bYsgk9SrJ48" },
           { name: "Face Pulls", sets: 2, reps: "10", video: "https://www.youtube.com/watch?v=ljgqer1ZpXg" },
-          { name: "External Rotations", sets: 2, reps: "12", video: "https://www.youtube.com/watch?v=3VcKaXpzqRo" },
           { name: "Doorway Stretch", sets: 2, reps: "30s", video: "https://www.youtube.com/watch?v=B9uY01NoqBg" },
-          { name: "Thoracic Extensions", sets: 2, reps: "10", video: "https://www.youtube.com/watch?v=VpJHMTI_AHY" },
-          { name: "Worlds Greatest Stretch", sets: 2, reps: "5/side", video: "https://www.youtube.com/watch?v=nnbYao-5bSI" },
-          { name: "Deep Squat Hold", sets: 2, reps: "30s", video: "https://www.youtube.com/watch?v=iUnwcn6f_7Y" },
           { name: "Dead Hang", sets: 1, reps: "30-60s", video: "https://www.youtube.com/watch?v=dOCQjaasbGs" }
         ]
       }
@@ -799,7 +811,7 @@
       hangInput.value=hangGoal;
       // Use logged history so synced workouts, corrections and deletions all
       // feed the same defaults. Never overwrite input on a timer re-render.
-      const matches = s=>s.name===ex.name && s.unit===unit;
+      const matches = s=>s.name===ex.name && (s.unit===unit || (ex.name==="1-Arm Row" && s.unit==="reps"));
       const current = session.sets.findLast(matches);
       const prior = current ? null : records().find(w=>w.id!==session.id && w.sets.some(matches));
       prefillSource = current ?? prior?.sets.findLast(matches);
@@ -1277,12 +1289,12 @@
     document.querySelectorAll(".workout-btn").forEach(b=>{
       const key=b.dataset.workout;
       b.dataset.kind=key;
-      const exercises=b.querySelector("span");
+
       b.innerHTML='<i>'+movement(key)+'</i>';
       const info=append(b,"div","","");
       append(info,"strong","",WORKOUTS[key].name);
       append(info,"div","target",targets[key]);
-      info.append(exercises);
+      append(info,"span","",WORKOUTS[key].exercises.map(e=>e.name).join(" • "));
       append(b,"em","","›");
     });
     $("avatar").before($("dock"));
@@ -1620,6 +1632,8 @@
           localStorage.removeItem(prefix+"profile."+profile);
           localStorage.removeItem(prefix+"prefs."+profile);
           localStorage.removeItem(prefix+"rest."+profile);
+          localStorage.removeItem(prefix+"exercise-rest."+profile);
+          localStorage.removeItem(prefix+"auto-start."+profile);
           localStorage.removeItem(prefix+"hang."+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
@@ -1859,6 +1873,11 @@
 
     function render() {
       const w = WORKOUTS[state.workoutKey], ex = currentExercise();
+      if (state.restExercise!==ex.name) {
+        state.restExercise=ex.name;
+        const seconds=exerciseRests[ex.name];
+        setRest(validRest(seconds) ? seconds : defaultRest(),false);
+      }
       workoutLabel.textContent = w.name+" - "+targets[state.workoutKey];
       workoutLabel.insertAdjacentHTML("afterbegin",movement(state.workoutKey));
       progressText.textContent = (state.exerciseIndex + 1) + " / " + totalExercises();
@@ -1905,7 +1924,7 @@
         div.className = "exercise-item";
         if (i < state.exerciseIndex) div.classList.add("done");
         if (i === state.exerciseIndex) div.classList.add("current");
-        div.innerHTML = "<span>" + e.name + (e.video ? ' <a class="ex-link" href="' + e.video + '" target="_blank" rel="noopener">▶</a>' : '') + '</span><span class="sets">' + e.sets + " × " + exerciseTarget(e) + "</span>";
+        div.innerHTML = "<span>" + e.name + (e.video ? ' <a class="ex-link" href="' + e.video + '" target="_blank" rel="noopener">▶</a>' : '') + '</span><span class="sets">' + e.sets + " × " + (e.name==="Pull-Ups" ? "1–2 RIR" : exerciseTarget(e)) + "</span>";
         exerciseList.appendChild(div);
       });
     }
@@ -1961,7 +1980,11 @@
         if (state.exerciseIndex < totalExercises() - 1) { state.exerciseIndex += 1; state.setIndex = 0; state.mode = "idle"; state.seconds = 0; }
         else { finishWorkout(); return; }
       }
+      // Populate the new exercise and its inputs before starting its timer.
       render();
+      if (autoStart.checked && !document.hidden && !document.querySelector("dialog[open]") && location.hash!=="#guide") {
+        startWorking();
+      }
     }
 
     function nextManual() {
@@ -2056,10 +2079,18 @@
         const saved=Number(localStorage.getItem(prefix+"hang."+session.profile));
         if (Number.isInteger(saved) && saved>=1 && saved<=5999) hangGoal=saved;
       } catch { warnStorage(); }
-      let savedRest;
-      try { savedRest=Number(localStorage.getItem(prefix+"rest."+session.profile)); }
-      catch { warnStorage(); }
-      setRest(validRest(savedRest) ? savedRest : 60, false);
+      state.restExercise=null;
+      exerciseRests={};
+      mobilityRest=60;
+      autoStart.checked=false;
+      try {
+        const prior=Number(localStorage.getItem(prefix+"rest."+session.profile));
+        if (validRest(prior)) mobilityRest=prior;
+        autoStart.checked=localStorage.getItem(prefix+"auto-start."+session.profile)==="true";
+        const saved=JSON.parse(localStorage.getItem(prefix+"exercise-rest."+session.profile));
+        if (saved && typeof saved==="object" && !Array.isArray(saved)) exerciseRests=saved;
+      } catch { warnStorage(); }
+      updateAutoStart();
       state.workoutKey = key; state.exerciseIndex = 0; state.setIndex = 0; state.mode = "idle"; state.seconds = 0;
       selectScreen.classList.add("hidden"); finishScreen.classList.add("hidden"); activeScreen.classList.remove("hidden"); render();
     }
@@ -2075,6 +2106,18 @@
       resetToSelect();
     });
     restartBtn.addEventListener("click", resetToSelect);
+    const autoStart=$("auto-start");
+    function updateAutoStart(){
+      $("auto-note").hidden=!autoStart.checked;
+      skipRestBtn.textContent=autoStart.checked ? "Skip rest & start next set" : "Skip Rest";
+    }
+    autoStart.onchange=()=>{
+      store("auto-start."+session.profile,autoStart.checked);
+      updateAutoStart();
+    };
+    let exerciseRests={}, mobilityRest=60;
+    function defaultRest(){return currentExercise().rest ?? mobilityRest}
+    $("restore-rest").onclick=()=>setRest(defaultRest());
     const restPresets=[...document.querySelectorAll("[data-rest]")];
     function validRest(seconds) {
       return Number.isInteger(seconds) && seconds>=1 && seconds<=Number($("rest-seconds").max);
@@ -2088,8 +2131,13 @@
         b.classList.toggle("active",b===selected);
         b.setAttribute("aria-pressed",String(b===selected));
       }
+      const recommended=defaultRest();
+      $("restore-rest").hidden=seconds===recommended;
+      $("restore-rest").textContent="Reset to "+recommended+"s for "+currentExercise().name;
       if (!save) return;
-      store("rest."+session.profile,seconds);
+      if (seconds===recommended) delete exerciseRests[currentExercise().name];
+      else exerciseRests[currentExercise().name]=seconds;
+      store("exercise-rest."+session.profile,exerciseRests);
       if (state.mode==="resting") {
         stopTimer();
         state.seconds=seconds;
