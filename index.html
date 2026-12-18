@@ -307,8 +307,15 @@
     #workout-guide-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
     #training .workout-btn{display:flex;align-items:center;gap:13px;border-radius:18px;background:var(--card);border:1px solid var(--border);padding:15px;font-size:16px}
     #training .workout-btn:hover,.week button:hover{border-color:var(--tone)}
-    .workout-btn i{display:grid;place-items:center;background:color-mix(in srgb,var(--tone) 13%,transparent);width:45px;height:45px;flex:none;border-radius:14px}
-    .workout-btn .target{font-size:14px;color:var(--tone);font-weight:600;margin-top:2px}
+    .workout-btn i,.history-heading i{display:grid;place-items:center;background:color-mix(in srgb,var(--tone) 13%,transparent);width:45px;height:45px;flex:none;border-radius:14px}
+    .workout-btn .target,.history-heading .target{display:block;font-size:14px;color:var(--tone);font-weight:600;margin-top:2px}
+    .history-heading{display:flex;align-items:center;gap:13px;list-style:none;overflow-wrap:anywhere}
+    .history-heading::-webkit-details-marker{display:none}
+    .history-heading::after{content:"";width:8px;height:8px;flex:none;margin:0 4px 0 auto;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);transition:transform .2s}
+    details[open]>.history-heading::after{transform:rotate(135deg)}
+    .history-heading .note{font-size:12px;font-weight:400;color:var(--muted)}
+    .history-status{font-size:13px;color:var(--muted);white-space:nowrap}
+    @media(max-width:420px){.history-heading{gap:9px}.history-heading i{width:36px;height:36px;border-radius:11px}}
     .workout-btn span{font-size:12px;line-height:1.55}
     .workout-btn em{margin-left:auto;font-size:24px;color:var(--muted);font-style:normal}
     #snapshot{min-width:0}
@@ -1108,7 +1115,16 @@
         const card = append(list,"details","card","");
         card.dataset.id=w.id;
         card.open = w.id === expand;
-        const title = append(card,"summary","",w.name+" · "+(w.complete ? "Complete" : "Partial"));
+        const summary=append(card,"summary","history-heading","");
+        const key=Object.keys(WORKOUTS).find(k=>WORKOUTS[k].name===w.name);
+        if (key) {
+          summary.dataset.kind=key;
+          append(summary,"i","","").innerHTML=movement(key);
+        }
+        const title=append(summary,"span","","");
+        append(title,"strong","",w.name);
+        append(title,"span","history-status",w.complete ? " · Complete" : " · Partial");
+        if (key) append(title,"span","target",targets[key]);
         const date = new Date(w.started).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
         const count = new Set(w.sets.map(s=>s.name)).size;
         append(title,"span","note",date+" · "+formatTime(w.duration)+" elapsed");
