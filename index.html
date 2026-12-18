@@ -962,13 +962,17 @@
       return parts.join(" · ");
     }
     const trend={profile:null,name:"",key:""};
+    // Group routine-specific spelling variants without rewriting logged sets.
+    function progressName(name) {
+      return name==="Face Pulls" ? "Face Pull" : name;
+    }
     function exerciseGraph(view,items) {
       const card=append(view,"div","card","");
       append(card,"h3","","Exercise Progress");
       const picker=append(card,"select","","");
       picker.id=view.id==="snapshot"?"snapshot-choice":"exercise-choice";
       picker.setAttribute("aria-label","Exercise");
-      const names=[...new Set(items.flatMap(w=>w.sets.map(s=>s.name)))];
+      const names=[...new Set(items.flatMap(w=>w.sets.map(s=>progressName(s.name))))];
       const chosen=trend.profile===activeProfile && names.includes(trend.name) ? trend.name : names[0];
       for (const name of names.sort((a,b)=>a.localeCompare(b))) picker.add(new Option(name,name));
       picker.value=chosen;
@@ -978,7 +982,7 @@
       function selectExercise() {
         trend.profile=activeProfile;
         trend.name=picker.value;
-        const sessions=items.map(w=>({w,sets:w.sets.filter(s=>s.name===picker.value)}))
+        const sessions=items.map(w=>({w,sets:w.sets.filter(s=>progressName(s.name)===picker.value)}))
           .filter(x=>x.sets.length).reverse();
         const options=[
           ["weight","Weight","lb"],["reps","Reps",sessions.find(x=>x.sets[0].unit)?.sets[0].unit],
@@ -1101,8 +1105,9 @@
     function renderRecords() {
       const view=heading("records","Personal records"), groups=new Map();
       for (const w of records()) for (const s of w.sets) {
-        if (!groups.has(s.name)) groups.set(s.name,[]);
-        groups.get(s.name).push({w,s});
+        const name=progressName(s.name);
+        if (!groups.has(name)) groups.set(name,[]);
+        groups.get(name).push({w,s});
       }
       for (const [name,entries] of groups) {
         const rows=[];
