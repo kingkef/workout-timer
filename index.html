@@ -1184,6 +1184,7 @@
       $("cloud-status").textContent = "";
       store("selected",$("profile").value);
       activeProfile=$("profile").value;
+      loadMotion(activeProfile);
       fillSettings();
     };
     $("add-profile").onclick = ()=>{
@@ -1319,7 +1320,17 @@
       append(b,"em","","›");
     });
     $("avatar").before($("dock"));
-    try { $("motion-off").checked=localStorage.getItem(prefix+"reduced-motion")==="true"; } catch {}
+    // Preserve the former browser-wide choice only for profiles already here.
+    try {
+      const legacy=prefix+"reduced-motion";
+      if (localStorage.getItem(legacy)==="true") {
+        for (const profile of profiles) {
+          const key=legacy+"."+profile;
+          if (localStorage.getItem(key)===null) localStorage.setItem(key,"true");
+        }
+      }
+      localStorage.removeItem(legacy);
+    } catch { warnStorage(); }
     // Stagger the particles once; CSS handles the loop without JS timers.
     for(let i=0;i<30;i++){
       const dot=document.createElement("i");
@@ -1330,8 +1341,15 @@
       $("feature-dust").append(dot);
     }
     function motionPreference(){document.body.classList.toggle("still",$("motion-off").checked)}
-    motionPreference();
-    $("motion-off").onchange=()=>{motionPreference();store("reduced-motion",$("motion-off").checked)};
+    function loadMotion(profile) {
+      let reduced=false;
+      try { reduced=localStorage.getItem(prefix+"reduced-motion."+profile)==="true"; }
+      catch { warnStorage(); }
+      $("motion-off").checked=reduced;
+      motionPreference();
+    }
+    loadMotion($("profile").value);
+    $("motion-off").onchange=()=>{motionPreference();store("reduced-motion."+activeProfile,$("motion-off").checked)};
     showDay(selectedDay);
     function updateClock(){
       timerValue.textContent=formatTime(state.seconds);
@@ -1410,6 +1428,7 @@
     }
     function enter(profile) {
       activeProfile = profile;
+      loadMotion(profile);
       $("profile").value = profile;
       $("profile").closest(".tools").hidden = !!account;
       $("avatar").title = "Settings";
@@ -1664,6 +1683,7 @@
           localStorage.removeItem(prefix+"rest."+profile);
           localStorage.removeItem(prefix+"exercise-rest."+profile);
           localStorage.removeItem(prefix+"auto-start."+profile);
+          localStorage.removeItem(prefix+"reduced-motion."+profile);
           localStorage.removeItem(prefix+"hang."+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
