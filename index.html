@@ -572,7 +572,7 @@
     <form id="edit-form">
       <h3 id="edit-title"></h3>
       <div class="pair" id="edit-duration" hidden>
-        <label>Hang time (seconds)<input type="number" inputmode="numeric" min="0" max="86400" step="1" required id="edit-seconds"></label>
+        <label>Duration (seconds)<input type="number" inputmode="numeric" min="0" max="86400" step="1" required id="edit-seconds"></label>
       </div>
       <p id="edit-time" class="note"></p>
       <div class="pair">
@@ -632,7 +632,7 @@
       </div>
       <div id="entry">
         <div class="pair">
-          <label id="hang-field" hidden>Hang target (seconds)<input id="hang-goal" type="number" inputmode="numeric" min="1" max="5999" step="1" required></label>
+          <label id="duration-field" hidden><span id="duration-label">Target (seconds)</span><input id="duration-goal" type="number" inputmode="numeric" min="1" max="5999" step="1" required></label>
           <label id="count"><span id="unit"></span><input type="number" id="reps" min="0" step="1" inputmode="numeric" placeholder="Optional"></label>
           <label>Weight (lb)<input type="number" id="weight" min="0" step="any" inputmode="decimal" placeholder="Optional"></label>
         </div>
@@ -828,8 +828,12 @@
       const unit = repUnit(ex);
       $("unit").textContent = unit === "reps" ? "Reps" : unit.replace("reps/", "Reps per ");
       $("count").hidden = !unit;
-      $("hang-field").hidden=ex.name!=="Dead Hang";
-      hangInput.value=hangGoal;
+      const goal=durationGoals.get(ex.name);
+      $("duration-field").hidden=!goal;
+      if (goal) {
+        $("duration-label").textContent=goal.label+" target (seconds)";
+        durationInput.value=goal.seconds;
+      }
       // Use logged history so synced workouts, corrections and deletions all
       // feed the same defaults. Never overwrite input on a timer re-render.
       const matches = s=>s.name===ex.name && (s.unit===unit || (ex.name==="1-Arm Row" && s.unit==="reps"));
@@ -864,10 +868,10 @@
     function editSet(workout,set) {
       editing = {workout,set};
       $("edit-title").textContent = set.name+" · Set "+set.number;
-      const hang=set.name==="Dead Hang";
-      $("edit-time").hidden=hang;
-      $("edit-duration").hidden=!hang;
-      $("edit-seconds").disabled=!hang;
+      const timed=durationGoals.has(set.name);
+      $("edit-time").hidden=timed;
+      $("edit-duration").hidden=!timed;
+      $("edit-seconds").disabled=!timed;
       $("edit-seconds").value=set.seconds;
       $("edit-time").textContent = "Set time · "+formatTime(set.seconds);
       $("edit-count").hidden = !set.unit;
@@ -880,7 +884,7 @@
       event.preventDefault();
       const {workout,set} = editing;
       const before=structuredClone(workout);
-      if (set.name==="Dead Hang") set.seconds=$("edit-seconds").valueAsNumber;
+      if (durationGoals.has(set.name)) set.seconds=$("edit-seconds").valueAsNumber;
       set.reps = set.unit ? optionalNumber("edit-reps") : null;
       set.weight = optionalNumber("edit-weight");
       store("log."+workout.id,workout);
@@ -1689,7 +1693,7 @@
           localStorage.removeItem(prefix+"exercise-rest."+profile);
           localStorage.removeItem(prefix+"auto-start."+profile);
           localStorage.removeItem(prefix+"reduced-motion."+profile);
-          localStorage.removeItem(prefix+"hang."+profile);
+          for (const goal of durationGoals.values()) localStorage.removeItem(prefix+goal.key+profile);
           if (localStorage.getItem(prefix+"selected")===JSON.stringify(profile)) localStorage.removeItem(prefix+"selected");
           if (profile!=="Me") {
             profiles.delete(profile);
@@ -1908,22 +1912,36 @@
     function totalExercises() { return WORKOUTS[state.workoutKey].exercises.length; }
     function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
 
-    let hangGoal=30;
-    const hangInput=$("hang-goal");
-    function exerciseTarget(ex) {
-      return ex.name==="Dead Hang" ? hangGoal+"s" : ex.reps;
+    const durationGoals=new Map([
+      ["Dead Hang",{key:"hang.",label:"Hang",initial:30}],
+      ["Farmer Carry",{key:"carry.",label:"Carry",initial:45}]
+    ]);
+    const durationInput=$("duration-goal");
+    function loadDurationGoals(profile) {
+      for (const goal of durationGoals.values()) {
+        goal.seconds=goal.initial;
+        try {
+          const saved=Number(localStorage.getItem(prefix+goal.key+profile));
+          if (Number.isInteger(saved) && saved>=1 && saved<=5999) goal.seconds=saved;
+        } catch { warnStorage(); }
+      }
     }
-    function saveHangGoal(){
-      if (!session || currentExercise().name!=="Dead Hang") return true;
-      if (!hangInput.reportValidity()) return false;
-      if (hangGoal!==hangInput.valueAsNumber) {
-        hangGoal=hangInput.valueAsNumber;
-        store("hang."+session.profile,hangGoal);
+    function exerciseTarget(ex) {
+      const goal=durationGoals.get(ex.name);
+      return goal ? goal.seconds+"s" : ex.reps;
+    }
+    function saveDurationGoal(){
+      const goal=session && durationGoals.get(currentExercise().name);
+      if (!goal) return true;
+      if (!durationInput.reportValidity()) return false;
+      if (goal.seconds!==durationInput.valueAsNumber) {
+        goal.seconds=durationInput.valueAsNumber;
+        store(goal.key+session.profile,goal.seconds);
         render();
       }
       return true;
     }
-    hangInput.onchange=()=>{if(hangInput.validity.valid) saveHangGoal()};
+    durationInput.onchange=()=>{if(durationInput.validity.valid) saveDurationGoal()};
     function formatTarget(reps) { return /^\d+$/.test(reps) ? reps + " reps" : reps; }
 
     function render() {
@@ -1988,7 +2006,7 @@
       if (state.mode === "working") {
         state.seconds += 1;
         updateClock();
-        if (currentExercise().name==="Dead Hang" && state.seconds===hangGoal) {
+        if (state.seconds===durationGoals.get(currentExercise().name)?.seconds) {
           timerLabel.textContent="Target reached";
           beep(880,0.4);
         }
@@ -2000,7 +2018,7 @@
       }
     }
 
-    function startWorking() { if (!saveHangGoal()) return; state.startedAt = Date.now(); stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
+    function startWorking() { if (!saveDurationGoal()) return; state.startedAt = Date.now(); stopTimer(); state.mode = "working"; state.seconds = 0; state.timerId = setInterval(tick, 1000); beep(520, 0.1); render(); }
 
     function isFinalSet() {
       const ex = currentExercise();
@@ -2008,7 +2026,7 @@
     }
 
     function stopWorkingAndStartRest() {
-      if (!saveHangGoal() || !$("reps").reportValidity() || !$("weight").reportValidity()) return;
+      if (!saveDurationGoal() || !$("reps").reportValidity() || !$("weight").reportValidity()) return;
       const unit = repUnit(currentExercise());
       session.sets.push({
         name:currentExercise().name, number:state.setIndex+1, unit,
@@ -2129,11 +2147,7 @@
       entryKey = "";
       session = { id:crypto.randomUUID(), profile:$("profile").value, name:WORKOUTS[key].name,
         started:Date.now(), duration:0, sets:[], planned:WORKOUTS[key].exercises.reduce((n,e)=>n+e.sets,0) };
-      hangGoal=30;
-      try {
-        const saved=Number(localStorage.getItem(prefix+"hang."+session.profile));
-        if (Number.isInteger(saved) && saved>=1 && saved<=5999) hangGoal=saved;
-      } catch { warnStorage(); }
+      loadDurationGoals(session.profile);
       state.restExercise=null;
       exerciseRests={};
       mobilityRest=60;
