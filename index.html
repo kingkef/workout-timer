@@ -274,6 +274,9 @@
     body:has(#app:not([hidden])){max-width:710px}
     header{height:64px;margin:0 0 20px;border-bottom:1px solid var(--border);padding-bottom:14px}
     header h1{display:flex;gap:10px;align-items:center;font-size:23px;letter-spacing:-1px}
+    #brand-home{display:flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration:none;border-radius:6px}
+    #brand-home:hover{color:var(--accent)}
+    #brand-home:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     header h1 svg{color:var(--accent);width:30px;height:30px}
     #avatar,#portrait{background:#343045;color:#ded4ff;border:1px solid #c1aaff77}
     #dock{background:#15181df7;border-color:var(--border);backdrop-filter:blur(16px)}
@@ -484,7 +487,7 @@
   <p role="alert" id="warning"></p>
   <div id="app" hidden>
     <header>
-      <h1 aria-label="KingKef’s Full Body Workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M1 12h6l3-9 4 18 3-9h6"/></svg>KingKef</h1>
+      <h1 aria-label="KingKef’s Full Body Workout"><a id="brand-home" href="#workout" aria-label="KingKef home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M1 12h6l3-9 4 18 3-9h6"/></svg>KingKef</a></h1>
       <button id="avatar" aria-label="Account and profile"><span id="initial"></span><img hidden id="photo" alt="" referrerpolicy="no-referrer"></button>
     </header>
     <p id="cloud-status" role="status"></p>
@@ -2170,6 +2173,13 @@
     skipRestBtn.addEventListener("click", skipRest);
     nextSetBtn.addEventListener("click", nextManual);
     skipBtn.addEventListener("click", skipExercise);
+    $("brand-home").onclick=event=>{
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!session) navigate("workout",null,true);
+      else if (finishScreen.classList.contains("hidden")) backBtn.click();
+      else resetToSelect();
+    };
     backBtn.addEventListener("click", () => {
       if ((session.sets.length || state.mode === "working") && !confirm("End this workout? Logged sets stay in History. An unfinished set will be discarded.")) return;
       resetToSelect();
